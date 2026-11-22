@@ -94,25 +94,42 @@ export function computeStandings(teams: Team[], games: Game[]): StandingRow[] {
 
   // Then break ties inside each group of equal win pct.
   const sorted: StandingRow[] = [];
-  for (let i = 0; i < rows.length; ) {
-    let j = i;
-    while (j < rows.length && pctKey(rows[j]) === pctKey(rows[i])) j++;
-    const group = rows.slice(i, j);
-    const ids = new Set(group.map((r) => r.teamId));
-    const h2h = (r: StandingRow) => headToHeadPct(r.teamId, ids, all) ?? 0.5;
-    group.sort((a, b) =>
-      h2h(b) - h2h(a) ||
-      b.diff - a.diff ||
-      (names.get(a.teamId) ?? '').localeCompare(names.get(b.teamId) ?? ''),
-    );
-    sorted.push(...group);
-    i = j;
-  }
+  for (const group of runsOf(rows, pctKey)) sorted.push(...breakTie(group, all, names));
 
-  const leader = sorted[0];
+  // Games back is measured from the team with the best wins-minus-losses, so it's never negative.
+  const best = Math.max(...sorted.map((r) => r.wins - r.losses));
   sorted.forEach((row, index) => {
     row.rank = index + 1;
-    row.gamesBack = leader ? (leader.wins - row.wins + (row.losses - leader.losses)) / 2 : 0;
+    row.gamesBack = (best - (row.wins - row.losses)) / 2;
   });
   return sorted;
+}
+
+// Splits an already-sorted list into runs of rows that share the same key.
+function runsOf(rows: StandingRow[], key: (r: StandingRow) => number): StandingRow[][] {
+  const runs: StandingRow[][] = [];
+  for (const row of rows) {
+    const last = runs[runs.length - 1];
+    if (last && key(last[0]) === key(row)) last.push(row);
+    else runs.push([row]);
+  }
+  return runs;
+}
+
+// Orders teams with the same win pct. Head-to-head among just these teams goes first;
+// if that splits them, any teams still level start the tiebreak over among themselves.
+// If head-to-head can't split them at all, point differential decides, then team name.
+function breakTie(group: StandingRow[], all: Result[], names: Map<string, string>): StandingRow[] {
+  if (group.length <= 1) return group;
+  const ids = new Set(group.map((r) => r.teamId));
+  const h2h = (r: StandingRow) => headToHeadPct(r.teamId, ids, all) ?? 0.5;
+  const byH2h = [...group].sort((a, b) => h2h(b) - h2h(a));
+  const runs = runsOf(byH2h, h2h);
+
+  if (runs.length === 1) {
+    return byH2h.sort(
+      (a, b) => b.diff - a.diff || (names.get(a.teamId) ?? '').localeCompare(names.get(b.teamId) ?? ''),
+    );
+  }
+  return runs.flatMap((run) => breakTie(run, all, names));
 }

@@ -72,6 +72,32 @@ describe('computeStandings', () => {
     expect(order(rows)).toEqual(['b', 'a', 'c']);
   });
 
+  it('re-runs head-to-head among teams still tied after one separates', () => {
+    // a, b, c, d are all 2-2. In games among them: a 2-0, b 1-1, c 1-1, d 0-2.
+    // b beat c, so b must rank above c even though c has the much better point differential.
+    // x (7-4) and y (0-3) are filler teams so everyone's overall record lines up.
+    const rows = computeStandings([team('a'), team('b'), team('c'), team('d'), team('x'), team('y')], [
+      game(1, 'a', 'b', 41, 40), game(2, 'a', 'd', 41, 40), game(3, 'b', 'c', 41, 40), game(4, 'c', 'd', 41, 40),
+      game(5, 'x', 'a', 41, 40), game(6, 'x', 'a', 41, 40),
+      game(5, 'b', 'x', 41, 40), game(6, 'x', 'b', 41, 40),
+      game(7, 'c', 'x', 90, 40), game(8, 'x', 'c', 41, 40),
+      game(7, 'd', 'x', 41, 40), game(8, 'd', 'x', 41, 40),
+      game(9, 'x', 'y', 41, 40), game(10, 'x', 'y', 41, 40), game(11, 'x', 'y', 41, 40),
+    ]);
+    expect(order(rows)).toEqual(['x', 'a', 'b', 'c', 'd', 'y']);
+  });
+
+  it('games back is never negative when teams have played different numbers of games', () => {
+    // a is 3-0 (best pct), b is 5-1 with more wins.
+    const games: Game[] = [];
+    for (let i = 0; i < 3; i++) games.push(game(i, 'a', 'z', 50, 40));
+    for (let i = 0; i < 5; i++) games.push(game(i, 'b', 'z', 50, 40));
+    games.push(game(9, 'b', 'z', 40, 50));
+    const rows = computeStandings([team('a'), team('b'), team('z')], games);
+    expect(rows.every((r) => r.gamesBack >= 0)).toBe(true);
+    expect(Math.min(...rows.map((r) => r.gamesBack))).toBe(0);
+  });
+
   it('falls back to team name when everything is equal', () => {
     const rows = computeStandings([team('b', 'Bravo'), team('a', 'Alpha'), team('x'), team('y')], [
       game(1, 'b', 'x', 50, 40),
