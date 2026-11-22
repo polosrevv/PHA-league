@@ -297,37 +297,80 @@
 .tickerLeague { font-size: 0.7rem; color: var(--gold); letter-spacing: 0.08em; }
 .dim { color: rgba(255, 255, 255, 0.55); }
 
-/* ---------- numbers ---------- */
-.numbers {
+/* ---------- content blocks below the hero ---------- */
+.block {
   max-width: var(--max);
   margin: 0 auto;
-  padding: 44px var(--gutter) 8px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  text-align: center;
+  padding: 56px var(--gutter);
 }
-.number strong {
-  display: block;
+.blockTinted {
+  max-width: none;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.blockInner { max-width: calc(var(--max) - var(--gutter) * 2); margin: 0 auto; }
+.blockHead { text-align: center; margin-bottom: 26px; }
+.blockHead h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); margin: 4px 0 0; }
+.twoCol { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.colTitle { font-size: 1.1rem; text-transform: uppercase; margin-bottom: 12px; }
+
+/* Standings snapshot */
+.snapshot { padding: 18px 18px 8px; }
+.snapshotHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.snapshotHead h3 { margin: 0; font-size: 1.25rem; text-transform: uppercase; }
+.snapshotHead a { display: inline-flex; align-items: center; gap: 4px; font-size: 0.88rem; font-weight: 600; }
+.snapshotList { list-style: none; margin: 0; padding: 0; }
+.snapshotList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  transition: transform 0.2s var(--ease);
+}
+.snapshotList li:last-child { border-bottom: 0; }
+.snapshotList li:hover { transform: translateX(4px); }
+.rank { width: 1.4em; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.snapshotName { flex: 1; min-width: 0; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+
+/* Top scorers */
+.scorers { display: flex; flex-direction: column; gap: 10px; }
+.scorer { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.scorerRank { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; color: var(--muted); width: 1em; }
+.scorer:first-child .scorerRank { color: var(--gold); }
+.scorerInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.scorerInfo strong, .scorerInfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scorerInfo span { font-size: 0.85rem; }
+.scorerPpg { display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; }
+.scorerPpg small { font-size: 0.7rem; letter-spacing: 0.08em; color: var(--muted); }
+
+/* How the season works */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  counter-reset: step;
+}
+.steps li { position: relative; overflow: hidden; }
+.steps h3 { margin: 12px 0 4px; font-size: 1.3rem; text-transform: uppercase; }
+.steps p { margin: 0; }
+.stepNumber {
+  position: absolute;
+  top: 6px;
+  right: 12px;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 8vw, 3.8rem);
+  font-size: 3.2rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--brand-2);
+  color: var(--line);
 }
-@media (prefers-color-scheme: dark) {
-  .number strong { color: var(--gold); }
-}
-.number span { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
-/* ---------- explore section ---------- */
-.explore {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 36px var(--gutter) 64px;
-}
-.exploreHead { text-align: center; margin-bottom: 22px; }
-.exploreHead h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 4px 0 0; }
+/* Explore every section */
 .sections {
   display: grid;
   gap: 14px;
@@ -351,7 +394,7 @@
   background: linear-gradient(135deg, var(--brand-2), var(--brand));
   transition: transform 0.3s var(--ease);
 }
-.sectionCard:hover .sectionIcon { transform: rotate(-6deg) scale(1.06); }
+.sectionCard:hover .sectionIcon, .steps li:hover .sectionIcon { transform: rotate(-6deg) scale(1.06); }
 .sectionLinks { display: flex; gap: 8px; }
 .sectionLinks a {
   display: inline-flex;
@@ -366,18 +409,39 @@
 }
 .sectionLinks a:hover { text-decoration: none; background: var(--brand); border-color: var(--brand); color: #fff; }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 28px var(--gutter);
+/* Closing banner */
+.cta {
+  position: relative;
+  overflow: hidden;
+  padding: 72px var(--gutter);
   text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-  border-top: 1px solid var(--line);
+  color: #fff;
+  background: radial-gradient(ellipse at 50% 0%, #4a0f6b 0%, transparent 70%), var(--brand);
 }
-.footerLogo { border-radius: 50%; }
+.ctaCourt { opacity: 0.8; }
+.ctaCourt [pathLength] { animation: none; stroke-dashoffset: 0; }
+.ctaCourt :global(.dashed) { animation: none; opacity: 1; }
+.ctaInner { position: relative; z-index: 1; }
+.cta h2 { font-size: clamp(2rem, 6vw, 3.2rem); margin: 0; }
+.cta p { margin: 8px 0 24px; color: #ddcbea; }
+.ctaButtons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--brand);
+  font-weight: 800;
+  font-size: 1.05rem;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.ctaButton:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.ctaButton svg { transition: transform 0.25s var(--ease); }
+.ctaButton:hover svg { transform: translateX(4px); }
+
+.roundLogo { border-radius: 50%; }
 
 @media (max-width: 560px) {
   .hero { padding-top: 88px; }
