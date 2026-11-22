@@ -18,6 +18,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: 'Stats',
     links: [
       { href: '/players', label: 'Player stats' },
+      { href: '/compare', label: 'Compare players' },
       { href: '/teams', label: 'Teams' },
       { href: '/totw', label: 'Team of the Week' },
       { href: '/seasons', label: 'Past seasons' },

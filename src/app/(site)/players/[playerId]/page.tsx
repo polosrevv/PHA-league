@@ -86,7 +86,10 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
             rel="noreferrer"
           >
             View Roblox profile ↗
-          </a>
+          </a>{' '}
+          <Link className={styles.roblox} href={`/compare?a=${encodeURIComponent(player.username)}`}>
+            Compare with another player
+          </Link>
           <div className={styles.statline}>
             {[
               ['PPG', fmtAvg(thisSeason.ppg)],

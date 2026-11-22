@@ -1,0 +1,83 @@
+/* Two series colors, checked with the dataviz palette validator for each theme. */
+.result, .picker {
+  --a: #7b3aa8;
+  --b: #b8770c;
+}
+@media (prefers-color-scheme: dark) {
+  .result, .picker { --a: #a875d6; --b: #bf8510; }
+}
+
+.picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 24px; }
+.picker label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; font-weight: 600; }
+.picker label span { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.picker input {
+  font: inherit;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.picker input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent); }
+.picker button {
+  padding: 11px 22px;
+  font: inherit;
+  font-weight: 800;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--gold);
+  color: var(--brand);
+  cursor: pointer;
+}
+.error { padding: 12px 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); font-weight: 600; }
+
+/* The two players, facing each other */
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.player:hover { text-decoration: none; border-color: var(--brand-2); }
+.player.right { flex-direction: row-reverse; text-align: right; }
+.playerText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.right .playerText { align-items: flex-end; }
+.playerText strong { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 1.6rem; line-height: 1; overflow-wrap: anywhere; }
+.meta { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.88rem; }
+/* The player's series color, so the legend is the player card itself. */
+.swatch { width: 28px; height: 6px; border-radius: 3px; }
+.left .swatch { background: var(--a); }
+.right .swatch { background: var(--b); }
+
+/* Butterfly rows: first player's bar grows left, second player's grows right. */
+.table { width: 100%; border-collapse: collapse; font-stretch: 100%; }
+.table tr { border-bottom: 1px solid var(--line); }
+.table tr:hover { background: transparent; }
+.label { width: 9.5em; text-align: center; font-weight: 700; font-size: 0.95rem; color: var(--text); background: none; border: 0; padding: 12px 8px; }
+.label small { display: block; font-weight: 500; font-size: 0.75rem; color: var(--muted); }
+.valueCell { padding: 10px 0; }
+.valueCell > span:not(.track) { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; color: var(--muted); }
+.valueCell.left { text-align: left; }
+.valueCell.left > span:not(.track) { text-align: left; }
+.valueCell.right { text-align: right; }
+.track { display: inline-flex; vertical-align: middle; width: calc(100% - 4em); height: 14px; }
+.left .track { justify-content: flex-end; margin-left: 0.5em; }
+.right .track { justify-content: flex-start; margin-right: 0.5em; }
+.bar { height: 100%; min-width: 2px; }
+.left .bar { background: var(--a); border-radius: 4px 0 0 4px; }
+.right .bar { background: var(--b); border-radius: 0 4px 4px 0; }
+.best { color: var(--text) !important; font-weight: 800; }
+
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .players { grid-template-columns: 1fr; }
+  .player.right { flex-direction: row; text-align: left; }
+  .right .playerText { align-items: flex-start; }
+  .label { width: 7em; font-size: 0.85rem; }
+}
