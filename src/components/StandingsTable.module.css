@@ -1,0 +1,3 @@
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+.cutoff td { border-bottom: 2px solid var(--gold); }
+.legend { margin: 0; padding: 8px 10px; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); }

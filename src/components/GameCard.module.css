@@ -1,0 +1,8 @@
+.card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; color: var(--text); }
+.link:hover { border-color: var(--purple); text-decoration: none; }
+.status { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 2px 0; color: var(--muted); }
+.winner { color: var(--text); font-weight: 700; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score { font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
