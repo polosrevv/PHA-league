@@ -21,6 +21,6 @@ export async function POST(request: NextRequest) {
 
   const interaction = JSON.parse(body);
   if (interaction.type === 1) return NextResponse.json({ type: 1 }); // PING -> PONG
-  if (interaction.type === 2) return NextResponse.json(respondToCommand(interaction, readDB(), siteUrl()));
+  if (interaction.type === 2) return NextResponse.json(respondToCommand(interaction, await readDB(), siteUrl()));
   return new NextResponse('unsupported interaction', { status: 400 });
 }

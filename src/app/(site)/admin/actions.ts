@@ -36,10 +36,10 @@ function text(form: FormData, name: string): string {
 }
 
 // Parses the pasted export and checks it against the game and rosters. Shared by preview and save.
-function check(gameId: string, exportText: string, swapSides: boolean): PreparedResult {
+async function check(gameId: string, exportText: string, swapSides: boolean): Promise<PreparedResult> {
   const parsed = parseExport(exportText);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
-  const db = readDB();
+  const db = await readDB();
   const game = db.games.find((g) => g.id === gameId);
   if (!game) return { ok: false, errors: ['That game does not exist.'] };
   return prepareGameResult({ game, parsed: parsed.data, swapSides, teams: db.teams, players: db.players, roster: db.roster });
@@ -52,9 +52,9 @@ export async function previewGame(_prev: PreviewState, form: FormData): Promise<
   const swapSides = form.get('swapSides') === 'on';
   if (!exportText) return { step: 'paste', errors: ["Paste the export from Practical's \"Export stats\" button first."] };
 
-  const result = check(gameId, exportText, swapSides);
+  const result = await check(gameId, exportText, swapSides);
   if (!result.ok) return { step: 'paste', errors: result.errors };
-  const players = new Map(readDB().players.map((p) => [p.id, p.username]));
+  const players = new Map((await readDB()).players.map((p) => [p.id, p.username]));
   return {
     step: 'preview',
     exportText,
@@ -69,29 +69,36 @@ export async function previewGame(_prev: PreviewState, form: FormData): Promise<
 export async function saveGame(form: FormData) {
   await requireAdmin();
   const gameId = text(form, 'gameId');
-  const result = check(gameId, text(form, 'exportText'), form.get('swapSides') === 'on');
+  const result = await check(gameId, text(form, 'exportText'), form.get('swapSides') === 'on');
   if (!result.ok) throw new Error(result.errors.join(' '));
   const potg = text(form, 'potgPlayerId');
   if (!result.lines.some((l) => l.playerId === potg)) throw new Error('Player of the game must be someone who played.');
 
-  updateDB((db) => applyGameResult(db, gameId, { ...result, potgPlayerId: potg }));
+  // Build the Discord message from the data as just saved.
+  const message = await updateDB((db) => {
+    applyGameResult(db, gameId, { ...result, potgPlayerId: potg });
+    return gameResultMessage(db, gameId, siteUrl());
+  });
   revalidatePath('/', 'layout');
-  await postToDiscord(gameResultMessage(readDB(), gameId, siteUrl()));
+  await postToDiscord(message);
   redirect(`/admin?saved=${gameId}`);
 }
 
 export async function forfeitGame(form: FormData) {
   await requireAdmin();
   const gameId = text(form, 'gameId');
-  updateDB((db) => recordForfeit(db, gameId, text(form, 'forfeitTeamId')));
+  const message = await updateDB((db) => {
+    recordForfeit(db, gameId, text(form, 'forfeitTeamId'));
+    return gameResultMessage(db, gameId, siteUrl());
+  });
   revalidatePath('/', 'layout');
-  await postToDiscord(gameResultMessage(readDB(), gameId, siteUrl()));
+  await postToDiscord(message);
   redirect('/admin');
 }
 
 export async function clearGame(form: FormData) {
   await requireAdmin();
-  updateDB((db) => resetGame(db, text(form, 'gameId')));
+  await updateDB((db) => resetGame(db, text(form, 'gameId')));
   revalidatePath('/', 'layout');
   redirect(`/admin/games/${text(form, 'gameId')}`);
 }
@@ -107,7 +114,7 @@ export async function signPlayerAction(_prev: MessageState, form: FormData): Pro
   const found = await lookupRobloxUser(username);
   if (!found) return { error: `No Roblox account is called "${username}". Check the spelling.` };
   try {
-    updateDB((db) => {
+    await updateDB((db) => {
       const week = db.seasons[db.seasons.length - 1].currentWeek;
       signPlayer(db, { ...found, teamId, week });
     });
@@ -120,7 +127,7 @@ export async function signPlayerAction(_prev: MessageState, form: FormData): Pro
 
 export async function releasePlayerAction(form: FormData) {
   await requireAdmin();
-  updateDB((db) => releasePlayer(db, text(form, 'playerId'), db.seasons[db.seasons.length - 1].currentWeek));
+  await updateDB((db) => releasePlayer(db, text(form, 'playerId'), db.seasons[db.seasons.length - 1].currentWeek));
   revalidatePath('/', 'layout');
 }
 
@@ -128,7 +135,7 @@ export async function tradePlayerAction(form: FormData) {
   await requireAdmin();
   const toTeamId = text(form, 'toTeamId');
   if (!toTeamId) return;
-  updateDB((db) => tradePlayer(db, text(form, 'playerId'), toTeamId, db.seasons[db.seasons.length - 1].currentWeek));
+  await updateDB((db) => tradePlayer(db, text(form, 'playerId'), toTeamId, db.seasons[db.seasons.length - 1].currentWeek));
   revalidatePath('/', 'layout');
 }
 
@@ -137,13 +144,13 @@ export async function setTotwAction(form: FormData) {
   const week = Number(text(form, 'week'));
   const teamId = text(form, 'teamId');
   if (!Number.isInteger(week) || !teamId) return;
-  updateDB((db) => setTeamOfTheWeek(db, week, teamId));
+  await updateDB((db) => setTeamOfTheWeek(db, week, teamId));
   revalidatePath('/', 'layout');
 }
 
 export async function advanceWeekAction() {
   await requireAdmin();
-  updateDB((db) => advanceWeek(db));
+  await updateDB((db) => advanceWeek(db));
   revalidatePath('/', 'layout');
 }
 
@@ -151,7 +158,7 @@ export async function addNewsAction(_prev: MessageState, form: FormData): Promis
   await requireAdmin();
   let posted;
   try {
-    posted = updateDB((db) => addNews(db, { title: text(form, 'title'), body: text(form, 'body'), date: new Date().toISOString().slice(0, 10) }));
+    posted = await updateDB((db) => addNews(db, { title: text(form, 'title'), body: text(form, 'body'), date: new Date().toISOString().slice(0, 10) }));
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -161,7 +168,7 @@ export async function addNewsAction(_prev: MessageState, form: FormData): Promis
 
 export async function deleteNewsAction(form: FormData) {
   await requireAdmin();
-  updateDB((db) => deleteNews(db, text(form, 'newsId')));
+  await updateDB((db) => deleteNews(db, text(form, 'newsId')));
   revalidatePath('/', 'layout');
 }
 
@@ -170,7 +177,7 @@ export async function setAwardAction(form: FormData) {
   const award = text(form, 'award') as AwardKey;
   const playerId = text(form, 'playerId');
   if (!(award in AWARDS) || !playerId) return;
-  updateDB((db) => {
+  await updateDB((db) => {
     if (!db.players.some((p) => p.id === playerId)) throw new Error('That player does not exist.');
     setAward(db, award, playerId);
   });
@@ -181,6 +188,6 @@ export async function removeAwardAction(form: FormData) {
   await requireAdmin();
   const award = text(form, 'award') as AwardKey;
   if (!(award in AWARDS)) return;
-  updateDB((db) => removeAward(db, award));
+  await updateDB((db) => removeAward(db, award));
   revalidatePath('/', 'layout');
 }
