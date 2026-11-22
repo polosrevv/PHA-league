@@ -1,6 +1,5 @@
 // Builds a believable, FAKE season of data for one league so the rough draft has something to show.
 // It's deterministic: the same options always produce exactly the same data.
-import type { LeagueId } from '@/config/league';
 import { points, teamScore } from '@/lib/stats';
 import type {
   Game, Player, PlayerGameStats, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, Transaction,
@@ -28,12 +27,12 @@ const FREE_AGENTS = 2;
 // How good a fake player is. Fixed per player so their averages look consistent.
 type Skill = { twoPct: number; threePct: number; usage: number };
 
-export function generateLeagueData(leagueId: LeagueId, opts: Options): LeagueData {
+export function generateLeagueData(opts: Options): LeagueData {
   const rng = createRandom(opts.seed);
-  const seasonId = `${leagueId}-s1`;
+  const seasonId = 's1';
 
-  const teams = makeTeams(leagueId, opts.teams);
-  const { players, skills } = makePlayers(leagueId, rng, teams.length * PLAYERS_PER_TEAM + FREE_AGENTS);
+  const teams = makeTeams(opts.teams);
+  const { players, skills } = makePlayers(rng, teams.length * PLAYERS_PER_TEAM + FREE_AGENTS);
 
   // Starting rosters: 6 players per team, the last few players are free agents.
   const roster: RosterEntry[] = [];
@@ -42,14 +41,14 @@ export function generateLeagueData(leagueId: LeagueId, opts: Options): LeagueDat
       roster.push({ seasonId, teamId: team.id, playerId: players[t * PLAYERS_PER_TEAM + i].id, fromWeek: 1, toWeek: null });
     }
   });
-  const transactions = makeMoves(leagueId, seasonId, teams, players, roster);
+  const transactions = makeMoves(seasonId, teams, players, roster);
 
   const season: Season = {
-    id: seasonId, leagueId, number: 1, status: 'regular',
+    id: seasonId, number: 1, status: 'regular',
     totalWeeks: opts.totalWeeks, currentWeek: opts.weeksPlayed + 1, championTeamId: null,
   };
 
-  const games = makeSchedule(leagueId, seasonId, teams, opts.totalWeeks);
+  const games = makeSchedule(seasonId, teams, opts.totalWeeks);
   const stats: PlayerGameStats[] = [];
   const totw: TeamOfTheWeek[] = [];
 
@@ -79,17 +78,10 @@ export function generateLeagueData(leagueId: LeagueId, opts: Options): LeagueDat
   return { teams, players, seasons: [season], roster, games, stats, transactions, totw };
 }
 
-// NA doesn't have all 30 teams yet, so it takes the first few from this list.
-const NA_ORDER = ['LAL', 'BOS', 'GSW', 'MIA', 'CHI', 'NYK', 'DAL', 'PHX', 'MIL', 'DEN', 'BKN', 'OKC'];
-
-function makeTeams(leagueId: LeagueId, count: number): Team[] {
-  const ordered =
-    leagueId === 'na'
-      ? [...NA_ORDER.map((a) => NBA_TEAMS.find((t) => t.abbrev === a)!), ...NBA_TEAMS.filter((t) => !NA_ORDER.includes(t.abbrev))]
-      : NBA_TEAMS;
-  return ordered.slice(0, count).map((nba) => ({
-    id: `${leagueId}-${nba.abbrev.toLowerCase()}`,
-    leagueId,
+// Teams come from the NBA list, in order. (Fewer than 30 is handy for small, quick tests.)
+function makeTeams(count: number): Team[] {
+  return NBA_TEAMS.slice(0, count).map((nba) => ({
+    id: nba.abbrev.toLowerCase(),
     name: `${nba.city} ${nba.name}`,
     shortName: nba.name,
     abbrev: nba.abbrev,
@@ -99,7 +91,7 @@ function makeTeams(leagueId: LeagueId, count: number): Team[] {
   }));
 }
 
-function makePlayers(leagueId: LeagueId, rng: Random, count: number) {
+function makePlayers(rng: Random, count: number) {
   const players: Player[] = [];
   const skills = new Map<string, Skill>();
   const usedNames = new Set<string>();
@@ -110,18 +102,18 @@ function makePlayers(leagueId: LeagueId, rng: Random, count: number) {
     } while (usedNames.has(username));
     usedNames.add(username);
 
-    const id = `${leagueId}-player-${i + 1}`;
-    players.push({ id, leagueId, robloxUserId: rng.int(100_000_000, 5_000_000_000), username });
+    const id = `player-${i + 1}`;
+    players.push({ id, robloxUserId: rng.int(100_000_000, 5_000_000_000), username });
     skills.set(id, { twoPct: 0.35 + rng.next() * 0.3, threePct: 0.2 + rng.next() * 0.25, usage: 0.5 + rng.next() * 0.7 });
   }
   return { players, skills };
 }
 
 // A trade, a signing and a release, so those pages have something on them.
-function makeMoves(leagueId: LeagueId, seasonId: string, teams: Team[], players: Player[], roster: RosterEntry[]): Transaction[] {
+function makeMoves(seasonId: string, teams: Team[], players: Player[], roster: RosterEntry[]): Transaction[] {
   const transactions: Transaction[] = [];
   const add = (t: Omit<Transaction, 'id' | 'seasonId'>) =>
-    transactions.push({ id: `${leagueId}-tx-${transactions.length + 1}`, seasonId, ...t });
+    transactions.push({ id: `tx-${transactions.length + 1}`, seasonId, ...t });
   const benchOf = (teamIndex: number) => players[teamIndex * PLAYERS_PER_TEAM + PLAYERS_PER_TEAM - 1];
 
   // Moves a player: closes their current roster entry and opens a new one.
@@ -153,7 +145,7 @@ function makeMoves(leagueId: LeagueId, seasonId: string, teams: Team[], players:
 }
 
 // Round-robin "circle method": each week every team plays at most once (one gets a bye if the count is odd).
-function makeSchedule(leagueId: LeagueId, seasonId: string, teams: Team[], totalWeeks: number): Game[] {
+function makeSchedule(seasonId: string, teams: Team[], totalWeeks: number): Game[] {
   const ids: (string | null)[] = teams.map((t) => t.id);
   if (ids.length % 2 === 1) ids.push(null); // null = bye
   const n = ids.length;
@@ -170,7 +162,7 @@ function makeSchedule(leagueId: LeagueId, seasonId: string, teams: Team[], total
       if (!a || !b) continue;
       const [home, away] = (week + i) % 2 === 0 ? [a, b] : [b, a];
       games.push({
-        id: `${leagueId}-s1-w${week}-g${++gameNumber}`, seasonId, week, phase: 'regular',
+        id: `${seasonId}-w${week}-g${++gameNumber}`, seasonId, week, phase: 'regular',
         homeTeamId: home, awayTeamId: away, status: 'scheduled',
         homeScore: null, awayScore: null, forfeitTeamId: null, potgPlayerId: null,
       });

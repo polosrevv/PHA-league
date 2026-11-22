@@ -1,7 +1,5 @@
 // The shapes of everything the site shows. These mirror the database tables
 // that will replace the fake data later, so pages won't need to change.
-import type { LeagueId } from '@/config/league';
-
 // One player's stats for one game, using Practical's export field names exactly.
 export type StatLine = {
   TwosMade: number;
@@ -39,7 +37,6 @@ export const STAT_FIELDS: (keyof StatLine)[] = [
 
 export type Team = {
   id: string;
-  leagueId: LeagueId;
   name: string; // full name, e.g. "Los Angeles Lakers"
   shortName: string; // nickname, e.g. "Lakers" (used where space is tight)
   abbrev: string; // e.g. "LAL"
@@ -49,11 +46,10 @@ export type Team = {
 };
 
 // Players are identified by Roblox user id; usernames can change.
-export type Player = { id: string; leagueId: LeagueId; robloxUserId: number; username: string };
+export type Player = { id: string; robloxUserId: number; username: string };
 
 export type Season = {
   id: string;
-  leagueId: LeagueId;
   number: number;
   status: 'regular' | 'playoffs' | 'complete';
   totalWeeks: number;

@@ -1,16 +1,16 @@
 'use client';
-// The league header: logo, NA/EU switch and page links.
+// The site header: logo, page links, and the Roblox account button.
 // It's a client component because it reacts to the current URL and to scrolling.
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { LEAGUE, LEAGUES, type LeagueId } from '@/config/league';
+import { LEAGUE } from '@/config/league';
 import Icon, { type IconName } from './Icon';
 import styles from './SiteHeader.module.css';
 
 const PAGES: { path: string; label: string; icon: IconName }[] = [
-  { path: '', label: 'Home', icon: 'home' },
+  { path: '/', label: 'Home', icon: 'home' },
   { path: '/standings', label: 'Standings', icon: 'standings' },
   { path: '/schedule', label: 'Schedule', icon: 'calendar' },
   { path: '/players', label: 'Players', icon: 'player' },
@@ -21,7 +21,8 @@ const PAGES: { path: string; label: string; icon: IconName }[] = [
   { path: '/seasons', label: 'Seasons', icon: 'history' },
 ];
 
-export default function SiteHeader({ league }: { league: LeagueId }) {
+// `account` is the Roblox link button (or the linked player's chip), built on the server.
+export default function SiteHeader({ account }: { account?: React.ReactNode }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,11 +35,7 @@ export default function SiteHeader({ league }: { league: LeagueId }) {
     setMenuOpen(false);
   }
 
-  // Everything after /na or /eu, e.g. "/standings".
-  const subPath = pathname.slice(league.length + 1);
-  // Only top-level pages carry over when switching leagues (a team page doesn't exist in the other league).
-  const section = PAGES.find((p) => p.path && subPath.startsWith(p.path))?.path ?? '';
-  const leagueIndex = LEAGUES.findIndex((l) => l.id === league);
+  const isActive = (path: string) => (path === '/' ? pathname === '/' : pathname.startsWith(path));
 
   // Shrink the header once the page is scrolled a little.
   useEffect(() => {
@@ -78,45 +75,29 @@ export default function SiteHeader({ league }: { league: LeagueId }) {
             </span>
           </Link>
 
-          <div
-            className={styles.switch}
-            role="group"
-            aria-label="League"
-            style={{ '--index': leagueIndex, '--count': LEAGUES.length } as React.CSSProperties}
-          >
-            <span className={styles.thumb} aria-hidden />
-            {LEAGUES.map((l) => (
-              <Link
-                key={l.id}
-                href={`/${l.id}${section}`}
-                className={l.id === league ? styles.switchActive : styles.switchLink}
-                aria-current={l.id === league ? 'true' : undefined}
-              >
-                {l.label}
-              </Link>
-            ))}
+          <div className={styles.actions}>
+            {account}
+            <button
+              type="button"
+              className={styles.menuButton}
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            className={styles.menuButton}
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={menuOpen}
-            aria-controls="league-menu"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
-          </button>
         </div>
 
         <nav className={styles.nav} aria-label="Pages">
           {PAGES.map((p) => {
-            const active = p.path === '' ? subPath === '' : subPath.startsWith(p.path);
+            const active = isActive(p.path);
             return (
               <Link
                 key={p.path}
                 ref={active ? activeRef : undefined}
-                href={`/${league}${p.path}`}
+                href={p.path}
                 className={active ? styles.active : undefined}
                 aria-current={active ? 'page' : undefined}
               >
@@ -129,14 +110,14 @@ export default function SiteHeader({ league }: { league: LeagueId }) {
       </div>
 
       {/* Phone menu: every page as a big, easy-to-tap tile. */}
-      <div id="league-menu" className={`${styles.menu} ${menuOpen ? styles.menuOpen : ''}`} hidden={!menuOpen}>
+      <div id="site-menu" className={`${styles.menu} ${menuOpen ? styles.menuOpen : ''}`} hidden={!menuOpen}>
         <div className={styles.menuGrid}>
           {PAGES.map((p, i) => {
-            const active = p.path === '' ? subPath === '' : subPath.startsWith(p.path);
+            const active = isActive(p.path);
             return (
               <Link
                 key={p.path}
-                href={`/${league}${p.path}`}
+                href={p.path}
                 className={`${styles.menuItem} ${active ? styles.menuItemActive : ''}`}
                 style={{ animationDelay: `${i * 0.03}s` }}
                 aria-current={active ? 'page' : undefined}
@@ -147,9 +128,6 @@ export default function SiteHeader({ league }: { league: LeagueId }) {
             );
           })}
         </div>
-        <Link href="/" className={styles.menuHome}>
-          Back to the {LEAGUE.shortName} start page
-        </Link>
       </div>
     </header>
   );

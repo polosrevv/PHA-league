@@ -1,0 +1,29 @@
+.link {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--brand);
+  font-weight: 800;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.link:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 180px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.2s;
+}
+.chip:hover { text-decoration: none; background: rgba(255, 255, 255, 0.18); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 420px) {
+  .name { display: none; }
+  .chip { padding: 3px; }
+}

@@ -1,13 +1,12 @@
 import Link from 'next/link';
-import type { LeagueId } from '@/config/league';
 import type { Game, Team } from '@/lib/types';
 import styles from './GameCard.module.css';
 import TeamLogo from './TeamLogo';
 
-type Props = { game: Game; home: Team; away: Team; league: LeagueId };
+type Props = { game: Game; home: Team; away: Team };
 
 // One game like a scoreboard tile: away team on top, home below, winner in bold.
-export default function GameCard({ game, home, away, league }: Props) {
+export default function GameCard({ game, home, away }: Props) {
   const played = game.status !== 'scheduled';
   const homeWon =
     game.status === 'forfeit' ? game.forfeitTeamId === away.id : (game.homeScore ?? 0) > (game.awayScore ?? 0);
@@ -43,7 +42,7 @@ export default function GameCard({ game, home, away, league }: Props) {
   );
 
   return played ? (
-    <Link href={`/${league}/games/${game.id}`} className={`${styles.card} ${styles.link}`}>
+    <Link href={`/games/${game.id}`} className={`${styles.card} ${styles.link}`}>
       {body}
     </Link>
   ) : (

@@ -4,7 +4,7 @@ import type { Game, Team } from '@/lib/types';
 
 function team(id: string, name = id): Team {
   return {
-    id, leagueId: 'na', name, shortName: name, abbrev: id.toUpperCase(),
+    id, name, shortName: name, abbrev: id.toUpperCase(),
     color: '#000000', secondaryColor: '#ffffff', logoUrl: null,
   };
 }

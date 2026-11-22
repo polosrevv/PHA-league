@@ -249,3 +249,18 @@ All pages have a NA / EU switch and a season selector (default: current season).
 Exact database schema and table names, styling details within "simple and
 clean," component structure, how fake data is organized, the exact embed
 layouts, and the logic for the export preview and validation messages.
+
+## Changes after the rough draft (2026-11-22)
+
+- **One league, not two.** The league owner asked to remove EU. There is a single league of up to 30 teams
+  (NBA names, colors and official logos). URLs have no league prefix (`/standings`, not `/na/standings`).
+  The start page (`/`) is the league home.
+- **Players link their Roblox account** with Roblox's official OAuth 2.0 ("Log in with Roblox",
+  scopes `openid profile`, authorization code flow with PKCE). The player signs in on roblox.com, so the
+  site never sees their password. Viewing the site needs no account; linking lets a player claim their
+  page (shown as "Verified"). The link is kept in a signed, httpOnly cookie for 30 days.
+- **Setup the league must do:** an ID-verified Roblox account registers the OAuth app at
+  create.roblox.com/dashboard/credentials and puts its keys in `.env.local` (see `.env.example`).
+  Until Roblox reviews the app (demo video, privacy and terms URLs), only 10 users can link.
+- **Not yet:** saving links in the database (so everyone sees each verified badge), and deciding whether
+  admins keep Discord-role login or move to Roblox.

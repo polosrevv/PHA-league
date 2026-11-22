@@ -1,14 +1,13 @@
 import Link from 'next/link';
-import type { LeagueId } from '@/config/league';
 import type { BracketSlot, Bracket as BracketData } from '@/lib/playoffs';
 import type { Team } from '@/lib/types';
 import styles from './Bracket.module.css';
 import TeamLogo from './TeamLogo';
 
-type Props = { bracket: BracketData; teams: Team[]; league: LeagueId };
+type Props = { bracket: BracketData; teams: Team[] };
 
 // Rounds side by side on wide screens, stacked on phones. Empty slots say "TBD".
-export default function Bracket({ bracket, teams, league }: Props) {
+export default function Bracket({ bracket, teams }: Props) {
   const teamById = new Map(teams.map((t) => [t.id, t]));
 
   const slot = (s: BracketSlot) => {
@@ -25,7 +24,7 @@ export default function Bracket({ bracket, teams, league }: Props) {
       <div className={styles.slot}>
         <span className={styles.seed}>{s.seed}</span>
         <TeamLogo team={team} size={24} />
-        <Link href={`/${league}/teams/${team.id}`}>
+        <Link href={`/teams/${team.id}`}>
           <span className="name-full">{team.name}</span>
           <span className="name-short">{team.shortName}</span>
         </Link>

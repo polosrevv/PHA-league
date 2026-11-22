@@ -1,22 +1,35 @@
-// The footer on every page: league links in columns, plus the league name.
+// The footer on every page: link columns plus the league name.
 import Image from 'next/image';
 import Link from 'next/link';
-import { LEAGUE, LEAGUES } from '@/config/league';
+import { LEAGUE } from '@/config/league';
 import styles from './SiteFooter.module.css';
 
-const LEAGUE_LINKS = [
-  { path: '', label: 'Home' },
-  { path: '/standings', label: 'Standings' },
-  { path: '/schedule', label: 'Schedule & scores' },
-  { path: '/players', label: 'Player stats' },
-  { path: '/teams', label: 'Teams' },
-  { path: '/playoffs', label: 'Playoffs' },
-];
-
-const MORE_LINKS = [
-  { path: '/transactions', label: 'Transactions' },
-  { path: '/totw', label: 'Team of the Week' },
-  { path: '/seasons', label: 'Past seasons' },
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: 'League',
+    links: [
+      { href: '/', label: 'Home' },
+      { href: '/standings', label: 'Standings' },
+      { href: '/schedule', label: 'Schedule & scores' },
+      { href: '/playoffs', label: 'Playoffs' },
+    ],
+  },
+  {
+    title: 'Stats',
+    links: [
+      { href: '/players', label: 'Player stats' },
+      { href: '/teams', label: 'Teams' },
+      { href: '/totw', label: 'Team of the Week' },
+      { href: '/seasons', label: 'Past seasons' },
+    ],
+  },
+  {
+    title: 'More',
+    links: [
+      { href: '/transactions', label: 'Transactions' },
+      { href: '/account', label: 'Link your Roblox account' },
+    ],
+  },
 ];
 
 export default function SiteFooter() {
@@ -34,33 +47,16 @@ export default function SiteFooter() {
           <p>A league for Practical on Roblox.</p>
         </div>
 
-        {LEAGUES.map((l) => (
-          <nav key={l.id} className={styles.col} aria-label={`${l.label} league`}>
-            <h3>{l.label} League</h3>
-            {LEAGUE_LINKS.map((link) => (
-              <Link key={link.path} href={`/${l.id}${link.path}`}>
+        {COLUMNS.map((col) => (
+          <nav key={col.title} className={styles.col} aria-label={col.title}>
+            <h3>{col.title}</h3>
+            {col.links.map((link) => (
+              <Link key={link.href} href={link.href}>
                 {link.label}
               </Link>
             ))}
           </nav>
         ))}
-
-        <nav className={styles.col} aria-label="More">
-          <h3>More</h3>
-          {MORE_LINKS.map((link) => (
-            <span key={link.path} className={styles.pair}>
-              {link.label}
-              <span>
-                {LEAGUES.map((l) => (
-                  <Link key={l.id} href={`/${l.id}${link.path}`}>
-                    {l.label}
-                  </Link>
-                ))}
-              </span>
-            </span>
-          ))}
-          <Link href="/">Start page</Link>
-        </nav>
       </div>
 
       <div className={styles.bottom}>

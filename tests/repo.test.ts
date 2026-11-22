@@ -2,21 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { getGame, getPlayer, getSeason, getTeam, getTeams } from '@/data/repo';
 
 describe('repo (fake data)', () => {
-  it('NA has 12 teams and EU has 30', async () => {
-    expect(await getTeams('na')).toHaveLength(12);
-    expect(await getTeams('eu')).toHaveLength(30);
+  it('has all 30 NBA teams', async () => {
+    expect(await getTeams()).toHaveLength(30);
   });
 
   it('defaults to the latest season and returns null for unknown seasons', async () => {
-    expect((await getSeason('na'))?.number).toBe(1);
-    expect(await getSeason('na', 99)).toBeNull();
+    expect((await getSeason())?.number).toBe(1);
+    expect(await getSeason(99)).toBeNull();
   });
 
-  it('returns null for unknown or other-league ids', async () => {
-    expect(await getTeam('na', 'nope')).toBeNull();
-    expect(await getTeam('na', 'eu-lal')).toBeNull();
-    expect(await getPlayer('eu', 'na-player-1')).toBeNull();
-    expect(await getGame('na', 'nope')).toBeNull();
-    expect((await getTeam('na', 'na-lal'))?.id).toBe('na-lal');
+  it('returns null for unknown ids', async () => {
+    expect(await getTeam('nope')).toBeNull();
+    expect(await getPlayer('nope')).toBeNull();
+    expect(await getGame('nope')).toBeNull();
+    expect((await getTeam('lal'))?.id).toBe('lal');
   });
 });

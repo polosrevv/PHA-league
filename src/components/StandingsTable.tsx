@@ -1,4 +1,3 @@
-import type { LeagueId } from '@/config/league';
 import { fmtPlusMinus, fmtWinPct } from '@/lib/format';
 import type { StandingRow } from '@/lib/standings';
 import type { Team } from '@/lib/types';
@@ -8,13 +7,12 @@ import TeamName from './TeamName';
 type Props = {
   rows: StandingRow[];
   teams: Team[];
-  league: LeagueId;
   limit?: number; // show only the top N rows
   playoffLine?: number; // draw a line under this rank
   compact?: boolean; // fewer columns (home page)
 };
 
-export default function StandingsTable({ rows, teams, league, limit, playoffLine, compact }: Props) {
+export default function StandingsTable({ rows, teams, limit, playoffLine, compact }: Props) {
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const shown = limit ? rows.slice(0, limit) : rows;
 
@@ -46,7 +44,7 @@ export default function StandingsTable({ rows, teams, league, limit, playoffLine
               <tr key={row.teamId} className={row.rank === playoffLine ? styles.cutoff : undefined}>
                 <td className="left">
                   <span className={`${styles.rank} ${inPlayoffs ? styles.rankIn : ''}`}>{row.rank}</span>
-                  <TeamName team={team} league={league} />
+                  <TeamName team={team} />
                 </td>
                 <td>{row.wins}</td>
                 <td>{row.losses}</td>

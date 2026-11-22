@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import type { LeagueId } from '@/config/league';
 import { fmtPlusMinus } from '@/lib/format';
 import { fgAttempted, fgMade, points, rebounds, sumLines } from '@/lib/stats';
 import type { Player, PlayerGameStats, StatLine, Team } from '@/lib/types';
@@ -11,7 +10,6 @@ type Props = {
   players: Map<string, Player>;
   avatars: Map<number, string>;
   team: Team;
-  league: LeagueId;
 };
 
 // "made-attempted", e.g. "4-9".
@@ -37,7 +35,7 @@ function Cells({ s, showPlusMinus }: { s: StatLine; showPlusMinus: boolean }) {
   );
 }
 
-export default function BoxScoreTable({ lines, players, avatars, team, league }: Props) {
+export default function BoxScoreTable({ lines, players, avatars, team }: Props) {
   const sorted = [...lines].sort((a, b) => points(b.stats) - points(a.stats));
   return (
     <div className="table-wrap sticky-first">
@@ -63,7 +61,7 @@ export default function BoxScoreTable({ lines, players, avatars, team, league }:
                 <td className="left">
                   <span className="cell-team">
                     <PlayerAvatar url={player ? avatars.get(player.robloxUserId) : undefined} username={username} size={26} />
-                    <Link href={`/${league}/players/${line.playerId}`}>{username}</Link>
+                    <Link href={`/players/${line.playerId}`}>{username}</Link>
                   </span>
                 </td>
                 <Cells s={line.stats} showPlusMinus />
