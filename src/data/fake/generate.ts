@@ -95,7 +95,7 @@ function makeTeams(leagueId: LeagueId, count: number): Team[] {
     abbrev: nba.abbrev,
     color: nba.color,
     secondaryColor: nba.secondaryColor,
-    logoUrl: nbaLogoUrl(nba.nbaId),
+    logoUrl: nbaLogoUrl(nba.abbrev),
   }));
 }
 

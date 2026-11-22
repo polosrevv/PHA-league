@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Icon from '@/components/Icon';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PLAYOFF_TEAMS, isLeagueId } from '@/config/league';
@@ -62,7 +63,7 @@ export default async function SeasonsPage(props: PageProps<'/[league]/seasons'>)
             <h2>Season {season.number}</h2>
             {champion && (
               <p>
-                🏆 Champion: <Link href={`/${league}/teams/${champion.id}?season=${season.number}`}>{champion.name}</Link>
+                <Icon name="trophy" size={16} /> Champion: <Link href={`/${league}/teams/${champion.id}?season=${season.number}`}>{champion.name}</Link>
               </p>
             )}
             <div className="grid-2">

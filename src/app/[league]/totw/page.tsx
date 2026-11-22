@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import Icon from '@/components/Icon';
 import Link from 'next/link';
 import SeasonSelect from '@/components/SeasonSelect';
+import TeamLogo from '@/components/TeamLogo';
+import TeamName from '@/components/TeamName';
 import { getGames, getSeasons, getTeams, getTeamsOfTheWeek } from '@/data/repo';
 import type { Game, Team, TeamOfTheWeek } from '@/lib/types';
 import { resolveLeagueSeason } from '../resolve';
@@ -44,9 +47,22 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/[league]/totw
       {!latest && <p className="empty card">No team of the week picked yet.</p>}
 
       {latest && latestTeam && latestResult && (
-        <div className="card" style={{ borderLeft: `8px solid ${latestTeam.color}` }}>
-          <span className="muted">Week {latest.week}</span>
-          <h2 style={{ fontSize: '1.6rem', margin: '4px 0' }}>
+        <div
+          className="card reveal"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 18,
+            borderLeft: `8px solid ${latestTeam.color}`,
+            background: `linear-gradient(90deg, ${latestTeam.color}22, var(--surface) 60%)`,
+          }}
+        >
+          <TeamLogo team={latestTeam} size={88} />
+          <div>
+          <span className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Icon name="trophy" size={14} /> Week {latest.week}
+            </span>
+          <h2 style={{ fontSize: '1.8rem', margin: '4px 0' }}>
             <Link href={`/${league}/teams/${latestTeam.id}`}>{latestTeam.name}</Link>
           </h2>
           {latestResult.game ? (
@@ -54,6 +70,7 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/[league]/totw
           ) : (
             <span>{latestResult.text}</span>
           )}
+          </div>
         </div>
       )}
 
@@ -76,7 +93,7 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/[league]/totw
                     <tr key={pick.week}>
                       <td>{pick.week}</td>
                       <td className="left">
-                        <Link href={`/${league}/teams/${pick.teamId}`}>{teamById.get(pick.teamId)?.name}</Link>
+                        <TeamName team={teamById.get(pick.teamId)!} league={league} />
                       </td>
                       <td className="left">
                         {result.game ? (

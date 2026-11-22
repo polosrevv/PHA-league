@@ -3,6 +3,7 @@ import type { LeagueId } from '@/config/league';
 import type { BracketSlot, Bracket as BracketData } from '@/lib/playoffs';
 import type { Team } from '@/lib/types';
 import styles from './Bracket.module.css';
+import TeamLogo from './TeamLogo';
 
 type Props = { bracket: BracketData; teams: Team[]; league: LeagueId };
 
@@ -23,8 +24,11 @@ export default function Bracket({ bracket, teams, league }: Props) {
     return (
       <div className={styles.slot}>
         <span className={styles.seed}>{s.seed}</span>
-        <span className={styles.swatch} style={{ background: team.color }} />
-        <Link href={`/${league}/teams/${team.id}`}>{team.name}</Link>
+        <TeamLogo team={team} size={24} />
+        <Link href={`/${league}/teams/${team.id}`}>
+          <span className="name-full">{team.name}</span>
+          <span className="name-short">{team.shortName}</span>
+        </Link>
       </div>
     );
   };

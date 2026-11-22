@@ -5,7 +5,11 @@ import { isLeagueId } from '@/config/league';
 import { getGames, getPlayer, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
 import { fmtAvg, fmtPct, fmtPlusMinus } from '@/lib/format';
 import { currentTeamId } from '@/lib/roster';
+import { getAvatars } from '@/lib/roblox';
 import { fgAttempted, fgMade, perGame, points, rebounds, sumLines } from '@/lib/stats';
+import PlayerAvatar from '@/components/PlayerAvatar';
+import TeamLogo from '@/components/TeamLogo';
+import styles from './page.module.css';
 
 export const metadata: Metadata = { title: 'Player' };
 
@@ -35,22 +39,61 @@ export default async function PlayerPage(props: PageProps<'/[league]/players/[pl
   const allLines = perSeason.flatMap((s) => s.mine.map((m) => m.stats));
   const career = perGame(allLines);
   const careerTotals = sumLines(allLines);
+  const team = teamId ? teamById.get(teamId) : undefined;
+  const avatar = (await getAvatars([player.robloxUserId], 'avatar')).get(player.robloxUserId);
+  const thisSeason = perGame(latest?.mine.map((m) => m.stats) ?? []);
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>{player.username}</h1>
-          <span className="muted">
-            {teamId ? <Link href={`/${league}/teams/${teamId}`}>{teamById.get(teamId)?.name}</Link> : 'Free agent'} ·{' '}
-            Roblox ID {player.robloxUserId}
-          </span>
+      <div
+        className={`${styles.hero} reveal`}
+        style={{ background: `linear-gradient(120deg, ${team?.color ?? 'var(--brand)'} 0%, var(--brand) 75%)` }}
+      >
+        <div className={styles.avatarWrap}>
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt={`${player.username}'s Roblox avatar`} className={styles.avatar} width={220} height={220} />
+          ) : (
+            <PlayerAvatar url={undefined} username={player.username} size={160} round={false} />
+          )}
+        </div>
+        <div className={styles.info}>
+          {team ? (
+            <Link href={`/${league}/teams/${team.id}`} className={styles.team}>
+              <TeamLogo team={team} size={28} />
+              {team.name}
+            </Link>
+          ) : (
+            <span className={styles.team}>Free agent</span>
+          )}
+          <h1 className={styles.name}>{player.username}</h1>
+          <a
+            className={styles.roblox}
+            href={`https://www.roblox.com/users/${player.robloxUserId}/profile`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View Roblox profile ↗
+          </a>
+          <div className={styles.statline}>
+            {[
+              ['PPG', fmtAvg(thisSeason.ppg)],
+              ['RPG', fmtAvg(thisSeason.rpg)],
+              ['APG', fmtAvg(thisSeason.apg)],
+              ['FG%', fmtPct(thisSeason.fgPct)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <strong>{value}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       <section className="section">
         <h2>Season averages</h2>
-        <div className="table-wrap">
+        <div className="table-wrap sticky-first">
           <table>
             <thead>
               <tr><th>Season</th><th>GP</th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th><th>TOV</th><th>FG%</th><th>3P%</th><th>FT%</th></tr>
@@ -90,7 +133,7 @@ export default async function PlayerPage(props: PageProps<'/[league]/players/[pl
           {mine.length === 0 ? (
             <p className="empty card">No games yet.</p>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap sticky-first">
               <table>
                 <thead>
                   <tr>

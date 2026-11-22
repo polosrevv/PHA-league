@@ -28,7 +28,7 @@ describe('generateLeagueData', () => {
     expect(abbrevs).toContain('LAL');
     const lakers = eu.teams.find((t) => t.abbrev === 'LAL')!;
     expect(lakers).toMatchObject({ id: 'eu-lal', name: 'Los Angeles Lakers', shortName: 'Lakers' });
-    expect(lakers.logoUrl).toBe('https://cdn.nba.com/logos/nba/1610612747/primary/L/logo.svg');
+    expect(lakers.logoUrl).toBe('/logos/nba/lal.svg');
     for (const t of eu.teams) {
       expect(t.color).toMatch(/^#[0-9a-f]{6}$/i);
       expect(t.secondaryColor).toMatch(/^#[0-9a-f]{6}$/i);

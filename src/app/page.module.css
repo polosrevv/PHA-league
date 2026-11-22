@@ -1,0 +1,386 @@
+.page { min-height: 100vh; overflow-x: hidden; }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Extra space on top pushes the content a bit lower on the screen. */
+  padding: clamp(96px, 16vh, 170px) var(--gutter) 96px;
+  overflow: hidden;
+  color: #fff;
+  /* Same purple as the logo's background, so the logo blends right in. */
+  background:
+    radial-gradient(ellipse at 50% 38%, #4a0f6b 0%, transparent 62%),
+    var(--brand);
+}
+/* Slim bar across the top of the hero. */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 16px var(--gutter);
+  animation: fade-down 0.6s var(--ease) 0.2s both;
+}
+@keyframes fade-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.topBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.topBrand:hover { text-decoration: none; }
+.topLinks { display: flex; align-items: center; gap: 4px; }
+.topLinks a {
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: #e3d4ef;
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: background 0.2s, color 0.2s;
+}
+.topLinks a:hover { text-decoration: none; color: #fff; background: rgba(255, 255, 255, 0.1); }
+.topLinks .topCta { background: var(--gold); color: var(--brand); }
+.topLinks .topCta:hover { background: #ffd45e; color: var(--brand); }
+
+.glow {
+  position: absolute;
+  width: 640px;
+  height: 640px;
+  top: 34%;
+  left: 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 185, 39, 0.2), transparent 65%);
+  transform: translate(-50%, -50%);
+  animation: pulse 5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* NBA court lines, drawn in one after another. */
+.court {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2;
+  pointer-events: none;
+}
+/* Keep lines the same thickness no matter how big the court is drawn. */
+.court * { vector-effect: non-scaling-stroke; }
+/* Sideways court on wide screens, standing-up court on tall (phone) screens. */
+.courtTall { display: none; }
+@media (max-aspect-ratio: 1/1) {
+  .courtWide { display: none; }
+  .courtTall { display: block; }
+}
+.court [pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.8s var(--ease) forwards;
+}
+.court > [pathLength]:nth-child(2) { animation-delay: 0.15s; }
+.court > [pathLength]:nth-child(n + 3) { animation-delay: 0.3s; }
+.court g [pathLength] { animation-delay: 0.45s; animation-duration: 2.2s; }
+.court :global(.dashed) {
+  stroke-dasharray: 9 9;
+  opacity: 0;
+  animation: fade-in 1s ease 1.6s forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { to { opacity: 1; } }
+
+.heroInner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.logo {
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px rgba(253, 185, 39, 0.18), 0 20px 60px rgba(0, 0, 0, 0.45);
+  animation: pop 0.9s var(--ease) both;
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+.kicker {
+  margin: 22px 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  animation: fade-up 0.6s var(--ease) 0.35s both;
+}
+.title {
+  margin: 0;
+  font-size: clamp(2.4rem, 8vw, 4.8rem);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  animation: fade-up 0.7s var(--ease) 0.45s both;
+}
+.underline {
+  display: block;
+  width: min(280px, 60%);
+  height: 4px;
+  margin: 18px 0 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  animation: sweep 0.8s var(--ease) 0.7s both;
+}
+@keyframes sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.tagline {
+  margin: 0 0 32px;
+  max-width: 520px;
+  color: #ddcbea;
+  font-size: 1.05rem;
+  animation: fade-up 0.7s var(--ease) 0.8s both;
+}
+
+/* ---------- league cards ---------- */
+.leagues {
+  width: 100%;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.leagueCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  text-align: left;
+  color: #fff;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  animation: fade-up 0.7s var(--ease) both;
+  transition: transform 0.25s var(--ease), background 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.leagueCard:hover {
+  text-decoration: none;
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--gold);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+.leagueTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.leagueLabel { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.leagueMeta { font-size: 0.8rem; color: #ccb8dc; text-align: right; line-height: 1.4; }
+.leader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #15111b;
+  font-weight: 600;
+}
+.leader > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leader small { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #625a70; font-weight: 700; }
+.leader b { margin-left: 4px; color: #625a70; }
+.enter { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--gold); }
+.enter svg { transition: transform 0.25s var(--ease); }
+.leagueCard:hover .enter svg { transform: translateX(5px); }
+
+.scrollHint {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: 24px;
+  height: 38px;
+  margin-left: -12px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  animation: fade-up 0.6s var(--ease) 1.6s both;
+}
+.scrollHint span {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  animation: scroll-dot 1.8s ease-in-out infinite;
+}
+@keyframes scroll-dot {
+  0% { opacity: 0; transform: translateY(0); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(12px); }
+}
+
+/* ---------- score ticker ---------- */
+.tickerWrap {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  background: #1b0028;
+  color: #fff;
+  border-top: 2px solid var(--gold);
+  overflow: hidden;
+}
+.tickerLabel {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 16px;
+  background: var(--gold);
+  color: var(--brand);
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+/* min-width: 0 stops the long ticker from stretching the whole page sideways on phones. */
+.tickerViewport { overflow: hidden; flex: 1; min-width: 0; }
+.ticker {
+  display: flex;
+  width: max-content;
+  animation: marquee 45s linear infinite;
+}
+.tickerViewport:hover .ticker { animation-play-state: paused; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.tickerItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  color: #fff;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tickerItem:hover { text-decoration: none; background: rgba(255, 255, 255, 0.06); }
+.tickerItem img { background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.tickerLeague { font-size: 0.7rem; color: var(--gold); letter-spacing: 0.08em; }
+.dim { color: rgba(255, 255, 255, 0.55); }
+
+/* ---------- numbers ---------- */
+.numbers {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 44px var(--gutter) 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  text-align: center;
+}
+.number strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 8vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--brand-2);
+}
+@media (prefers-color-scheme: dark) {
+  .number strong { color: var(--gold); }
+}
+.number span { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- explore section ---------- */
+.explore {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 36px var(--gutter) 64px;
+}
+.exploreHead { text-align: center; margin-bottom: 22px; }
+.exploreHead h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 4px 0 0; }
+.sections {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+.sectionCard {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s;
+}
+.sectionCard:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--brand-2); }
+.sectionCard h3 { margin: 12px 0 4px; font-size: 1.3rem; text-transform: uppercase; }
+.sectionCard p { margin: 0 0 14px; flex: 1; }
+.sectionIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand-2), var(--brand));
+  transition: transform 0.3s var(--ease);
+}
+.sectionCard:hover .sectionIcon { transform: rotate(-6deg) scale(1.06); }
+.sectionLinks { display: flex; gap: 8px; }
+.sectionLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.sectionLinks a:hover { text-decoration: none; background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px var(--gutter);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+.footerLogo { border-radius: 50%; }
+
+@media (max-width: 560px) {
+  .hero { padding-top: 88px; }
+  .leagueLabel { font-size: 2rem; }
+  .tickerItem { padding: 10px 16px; font-size: 1rem; }
+}

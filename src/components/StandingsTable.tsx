@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import type { LeagueId } from '@/config/league';
 import { fmtPlusMinus, fmtWinPct } from '@/lib/format';
 import type { StandingRow } from '@/lib/standings';
 import type { Team } from '@/lib/types';
 import styles from './StandingsTable.module.css';
+import TeamName from './TeamName';
 
 type Props = {
   rows: StandingRow[];
@@ -19,11 +19,10 @@ export default function StandingsTable({ rows, teams, league, limit, playoffLine
   const shown = limit ? rows.slice(0, limit) : rows;
 
   return (
-    <div className="table-wrap">
+    <div className="table-wrap sticky-first">
       <table>
         <thead>
           <tr>
-            <th>#</th>
             <th className="left">Team</th>
             <th>W</th>
             <th>L</th>
@@ -42,12 +41,12 @@ export default function StandingsTable({ rows, teams, league, limit, playoffLine
         <tbody>
           {shown.map((row) => {
             const team = teamById.get(row.teamId)!;
+            const inPlayoffs = playoffLine !== undefined && row.rank <= playoffLine;
             return (
               <tr key={row.teamId} className={row.rank === playoffLine ? styles.cutoff : undefined}>
-                <td>{row.rank}</td>
                 <td className="left">
-                  <span className={styles.swatch} style={{ background: team.color }} />
-                  <Link href={`/${league}/teams/${team.id}`}>{team.name}</Link>
+                  <span className={`${styles.rank} ${inPlayoffs ? styles.rankIn : ''}`}>{row.rank}</span>
+                  <TeamName team={team} league={league} />
                 </td>
                 <td>{row.wins}</td>
                 <td>{row.losses}</td>
@@ -58,7 +57,11 @@ export default function StandingsTable({ rows, teams, league, limit, playoffLine
                     <td>{row.pointsFor}</td>
                     <td>{row.pointsAgainst}</td>
                     <td className={row.diff > 0 ? 'win' : row.diff < 0 ? 'loss' : undefined}>{fmtPlusMinus(row.diff)}</td>
-                    <td>{row.streak || '—'}</td>
+                    <td>
+                      <span className={row.streak.startsWith('W') ? styles.streakW : row.streak ? styles.streakL : undefined}>
+                        {row.streak || '—'}
+                      </span>
+                    </td>
                   </>
                 )}
               </tr>
@@ -67,7 +70,9 @@ export default function StandingsTable({ rows, teams, league, limit, playoffLine
         </tbody>
       </table>
       {playoffLine && (!limit || limit > playoffLine) && (
-        <p className={styles.legend}>Teams above the gold line make the playoffs.</p>
+        <p className={styles.legend}>
+          <span className={styles.legendSwatch} /> Playoff spot — top {playoffLine} make the playoffs
+        </p>
       )}
     </div>
   );

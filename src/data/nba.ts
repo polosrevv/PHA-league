@@ -1,5 +1,6 @@
 // The 30 NBA franchises PHA teams are named after, with their colors and the NBA's official logo IDs.
-// Logos load from the NBA's image server (the league chose to use the official logos).
+// The league chose to use the official logos. Copies of the NBA's logo files live in public/logos/nba/
+// (downloaded from cdn.nba.com/logos/nba/<nbaId>/primary/L/logo.svg) so pages don't depend on the NBA's server.
 
 export type NbaTeam = {
   abbrev: string;
@@ -7,7 +8,7 @@ export type NbaTeam = {
   name: string; // the nickname, e.g. "Lakers"
   color: string; // primary
   secondaryColor: string;
-  nbaId: number; // used in the NBA logo URL
+  nbaId: number; // the NBA's id for the team (where the logo file came from)
 };
 
 export const NBA_TEAMS: NbaTeam[] = [
@@ -43,6 +44,6 @@ export const NBA_TEAMS: NbaTeam[] = [
   { abbrev: 'WAS', city: 'Washington', name: 'Wizards', color: '#002b5c', secondaryColor: '#e31837', nbaId: 1610612764 },
 ];
 
-export function nbaLogoUrl(nbaId: number): string {
-  return `https://cdn.nba.com/logos/nba/${nbaId}/primary/L/logo.svg`;
+export function nbaLogoUrl(abbrev: string): string {
+  return `/logos/nba/${abbrev.toLowerCase()}.svg`;
 }

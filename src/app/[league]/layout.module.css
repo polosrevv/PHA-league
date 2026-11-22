@@ -1,26 +1,14 @@
-.header {
-  background: var(--purple-deep);
-  color: #fff;
-  border-bottom: 3px solid var(--gold);
-}
-.bar {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 10px var(--gutter) 0;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #fff;
-}
-.brand:hover { text-decoration: none; }
-.brand strong { display: block; font-size: 1.2rem; letter-spacing: 0.05em; }
-.brand small { display: block; font-size: 0.75rem; color: #d9cdee; }
 .footer {
-  text-align: center;
-  padding: 24px var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 28px var(--gutter);
   color: var(--muted);
   font-size: 0.85rem;
   border-top: 1px solid var(--line);
+  text-align: center;
 }
+.footerBrand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+.logo { border-radius: 50%; }

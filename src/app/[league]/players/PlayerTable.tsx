@@ -2,12 +2,16 @@
 // Sortable player stats table. Click a column header to sort; click again to flip the order.
 import Link from 'next/link';
 import { useState } from 'react';
+import PlayerAvatar from '@/components/PlayerAvatar';
 import { fmtAvg, fmtPct } from '@/lib/format';
 
 export type PlayerRow = {
   id: string;
   username: string;
   teamName: string;
+  teamAbbrev: string;
+  teamLogo: string | null;
+  avatarUrl: string | null;
   gp: number;
   ppg: number;
   rpg: number;
@@ -20,7 +24,7 @@ export type PlayerRow = {
   ftPct: number | null;
 };
 
-type SortKey = Exclude<keyof PlayerRow, 'id'>;
+type SortKey = Exclude<keyof PlayerRow, 'id' | 'teamAbbrev' | 'teamLogo' | 'avatarUrl'>;
 
 const COLUMNS: { key: SortKey; label: string; format: (row: PlayerRow) => string }[] = [
   { key: 'gp', label: 'GP', format: (r) => String(r.gp) },
@@ -43,6 +47,7 @@ export default function PlayerTable({ rows, league }: { rows: PlayerRow[]; leagu
     const x = a[sortKey];
     const y = b[sortKey];
     // Missing percentages always go to the bottom.
+    if (x === null && y === null) return 0;
     if (x === null) return 1;
     if (y === null) return -1;
     const order = typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number);
@@ -67,7 +72,7 @@ export default function PlayerTable({ rows, league }: { rows: PlayerRow[]; leagu
   );
 
   return (
-    <div className="table-wrap">
+    <div className="table-wrap sticky-first">
       <table>
         <thead>
           <tr>
@@ -79,8 +84,21 @@ export default function PlayerTable({ rows, league }: { rows: PlayerRow[]; leagu
         <tbody>
           {sorted.map((row) => (
             <tr key={row.id}>
-              <td className="left"><Link href={`/${league}/players/${row.id}`}>{row.username}</Link></td>
-              <td className="left">{row.teamName}</td>
+              <td className="left">
+                <span className="cell-team">
+                  <PlayerAvatar url={row.avatarUrl ?? undefined} username={row.username} size={28} />
+                  <Link href={`/${league}/players/${row.id}`}>{row.username}</Link>
+                </span>
+              </td>
+              <td className="left">
+                <span className="cell-team" title={row.teamName}>
+                  {row.teamLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={row.teamLogo} alt="" width={22} height={22} loading="lazy" />
+                  )}
+                  {row.teamAbbrev}
+                </span>
+              </td>
               {COLUMNS.map((c) => <td key={c.key}>{c.format(row)}</td>)}
             </tr>
           ))}

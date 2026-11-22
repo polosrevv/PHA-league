@@ -1,3 +1,26 @@
-.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
-.cutoff td { border-bottom: 2px solid var(--gold); }
-.legend { margin: 0; padding: 8px 10px; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); }
+.rank {
+  display: inline-block;
+  width: 1.8em;
+  margin-right: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  vertical-align: middle;
+}
+/* Line the rank number up with the logo and name next to it. */
+.rank + :global(.cell-team) { vertical-align: middle; }
+.rankIn { color: var(--text); }
+.cutoff td { border-bottom: 2px dashed var(--gold); }
+.streakW { color: var(--win); font-weight: 700; }
+.streakL { color: var(--loss); font-weight: 700; }
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.legendSwatch { width: 18px; border-top: 2px dashed var(--gold); }

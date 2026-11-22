@@ -8,9 +8,10 @@ export default function SeasonSelect({ seasons, current }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   return (
-    <label className="muted">
-      Season{' '}
+    <label className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.9rem' }}>
+      Season
       <select
+        className="select"
         value={current}
         onChange={(e) => router.push(`${pathname}?season=${e.target.value}`)}
       >
