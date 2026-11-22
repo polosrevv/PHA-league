@@ -10,6 +10,8 @@ import { readDB, updateDB } from '@/data/store';
 import { requireAdmin } from '@/lib/auth/current';
 import { parseExport } from '@/lib/exportParser';
 import { prepareGameResult, type PreparedResult } from '@/lib/gameEntry';
+import { gameResultMessage } from '@/lib/discord/messages';
+import { postToDiscord, siteUrl } from '@/lib/discord/webhook';
 import { lookupRobloxUser } from '@/lib/roblox';
 import { points } from '@/lib/stats';
 
@@ -72,13 +74,16 @@ export async function saveGame(form: FormData) {
 
   updateDB((db) => applyGameResult(db, gameId, { ...result, potgPlayerId: potg }));
   revalidatePath('/', 'layout');
+  await postToDiscord(gameResultMessage(readDB(), gameId, siteUrl()));
   redirect(`/admin?saved=${gameId}`);
 }
 
 export async function forfeitGame(form: FormData) {
   await requireAdmin();
-  updateDB((db) => recordForfeit(db, text(form, 'gameId'), text(form, 'forfeitTeamId')));
+  const gameId = text(form, 'gameId');
+  updateDB((db) => recordForfeit(db, gameId, text(form, 'forfeitTeamId')));
   revalidatePath('/', 'layout');
+  await postToDiscord(gameResultMessage(readDB(), gameId, siteUrl()));
   redirect('/admin');
 }
 
