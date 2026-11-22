@@ -37,7 +37,16 @@ export const STAT_FIELDS: (keyof StatLine)[] = [
   'PlusMinus',
 ];
 
-export type Team = { id: string; leagueId: LeagueId; name: string; abbrev: string; color: string };
+export type Team = {
+  id: string;
+  leagueId: LeagueId;
+  name: string; // full name, e.g. "Los Angeles Lakers"
+  shortName: string; // nickname, e.g. "Lakers" (used where space is tight)
+  abbrev: string; // e.g. "LAL"
+  color: string;
+  secondaryColor: string;
+  logoUrl: string | null; // null = show a badge with the abbreviation instead
+};
 
 // Players are identified by Roblox user id; usernames can change.
 export type Player = { id: string; leagueId: LeagueId; robloxUserId: number; username: string };

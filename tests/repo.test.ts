@@ -14,9 +14,9 @@ describe('repo (fake data)', () => {
 
   it('returns null for unknown or other-league ids', async () => {
     expect(await getTeam('na', 'nope')).toBeNull();
-    expect(await getTeam('na', 'eu-team-1')).toBeNull();
+    expect(await getTeam('na', 'eu-lal')).toBeNull();
     expect(await getPlayer('eu', 'na-player-1')).toBeNull();
     expect(await getGame('na', 'nope')).toBeNull();
-    expect((await getTeam('na', 'na-team-1'))?.id).toBe('na-team-1');
+    expect((await getTeam('na', 'na-lal'))?.id).toBe('na-lal');
   });
 });

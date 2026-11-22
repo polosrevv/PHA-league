@@ -21,6 +21,25 @@ function scoreOf(gameId: string, teamId: string) {
 }
 
 describe('generateLeagueData', () => {
+  it('uses NBA teams with unique abbreviations, colors and logos', () => {
+    const eu = generateLeagueData('eu', { ...opts, teams: 30, seed: 2 });
+    const abbrevs = eu.teams.map((t) => t.abbrev);
+    expect(new Set(abbrevs).size).toBe(30);
+    expect(abbrevs).toContain('LAL');
+    const lakers = eu.teams.find((t) => t.abbrev === 'LAL')!;
+    expect(lakers).toMatchObject({ id: 'eu-lal', name: 'Los Angeles Lakers', shortName: 'Lakers' });
+    expect(lakers.logoUrl).toBe('https://cdn.nba.com/logos/nba/1610612747/primary/L/logo.svg');
+    for (const t of eu.teams) {
+      expect(t.color).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(t.secondaryColor).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it('NA gets a 12-team subset of the NBA teams', () => {
+    expect(data.teams).toHaveLength(12);
+    expect(data.teams.every((t) => t.id.startsWith('na-'))).toBe(true);
+  });
+
   it('is deterministic for a seed', () => {
     expect(generateLeagueData('na', opts)).toEqual(data);
   });

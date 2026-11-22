@@ -3,7 +3,10 @@ import { computeStandings } from '@/lib/standings';
 import type { Game, Team } from '@/lib/types';
 
 function team(id: string, name = id): Team {
-  return { id, leagueId: 'na', name, abbrev: id.toUpperCase(), color: '#000' };
+  return {
+    id, leagueId: 'na', name, shortName: name, abbrev: id.toUpperCase(),
+    color: '#000000', secondaryColor: '#ffffff', logoUrl: null,
+  };
 }
 
 let nextId = 0;

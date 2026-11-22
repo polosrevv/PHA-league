@@ -1,0 +1,46 @@
+// Gets Roblox avatar pictures for players from Roblox's public thumbnails API.
+// If Roblox is down or a player has no avatar, callers fall back to a placeholder.
+
+export type AvatarKind = 'avatar' | 'headshot'; // full body, or just the head
+
+const ENDPOINT: Record<AvatarKind, { path: string; size: string }> = {
+  avatar: { path: 'avatar', size: '420x420' },
+  headshot: { path: 'avatar-headshot', size: '150x150' },
+};
+
+// Roblox answers { data: [{ targetId, state, imageUrl }] }. Only "Completed" ones have a usable image.
+export function parseThumbnails(json: unknown): Map<number, string> {
+  const map = new Map<number, string>();
+  const data = (json as { data?: unknown } | null)?.data;
+  if (!Array.isArray(data)) return map;
+  for (const item of data) {
+    if (item?.state === 'Completed' && typeof item.imageUrl === 'string' && item.imageUrl) {
+      map.set(item.targetId, item.imageUrl);
+    }
+  }
+  return map;
+}
+
+export function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+// Looks up avatar images for many players at once (Roblox allows 100 per request).
+// Results are cached for an hour so pages don't hit Roblox on every visit.
+export async function getAvatars(userIds: number[], kind: AvatarKind = 'headshot'): Promise<Map<number, string>> {
+  const { path, size } = ENDPOINT[kind];
+  const result = new Map<number, string>();
+  for (const ids of chunk([...new Set(userIds)], 100)) {
+    const url = `https://thumbnails.roblox.com/v1/users/${path}?userIds=${ids.join(',')}&size=${size}&format=Png&isCircular=false`;
+    try {
+      const res = await fetch(url, { next: { revalidate: 3600 } });
+      if (!res.ok) continue;
+      for (const [id, image] of parseThumbnails(await res.json())) result.set(id, image);
+    } catch {
+      // Network problem: leave these players without pictures.
+    }
+  }
+  return result;
+}

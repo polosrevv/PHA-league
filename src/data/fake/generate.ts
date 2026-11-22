@@ -5,7 +5,8 @@ import { points, teamScore } from '@/lib/stats';
 import type {
   Game, Player, PlayerGameStats, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, Transaction,
 } from '@/lib/types';
-import { CITIES, COLORS, MASCOTS, NAME_ENDS, NAME_STARTS } from './names';
+import { NBA_TEAMS, nbaLogoUrl } from '../nba';
+import { NAME_ENDS, NAME_STARTS } from './names';
 import { createRandom, type Random } from './random';
 
 export type LeagueData = {
@@ -78,19 +79,24 @@ export function generateLeagueData(leagueId: LeagueId, opts: Options): LeagueDat
   return { teams, players, seasons: [season], roster, games, stats, transactions, totw };
 }
 
+// NA doesn't have all 30 teams yet, so it takes the first few from this list.
+const NA_ORDER = ['LAL', 'BOS', 'GSW', 'MIA', 'CHI', 'NYK', 'DAL', 'PHX', 'MIL', 'DEN', 'BKN', 'OKC'];
+
 function makeTeams(leagueId: LeagueId, count: number): Team[] {
-  // EU and NA use different name orders so their teams don't look identical.
-  const offset = leagueId === 'eu' ? 7 : 0;
-  return Array.from({ length: count }, (_, i) => {
-    const city = CITIES[(i + offset) % CITIES.length];
-    return {
-      id: `${leagueId}-team-${i + 1}`,
-      leagueId,
-      name: `${city} ${MASCOTS[(i * 7 + offset) % MASCOTS.length]}`,
-      abbrev: city.replace(/\s/g, '').slice(0, 3).toUpperCase(),
-      color: COLORS[(i + offset) % COLORS.length],
-    };
-  });
+  const ordered =
+    leagueId === 'na'
+      ? [...NA_ORDER.map((a) => NBA_TEAMS.find((t) => t.abbrev === a)!), ...NBA_TEAMS.filter((t) => !NA_ORDER.includes(t.abbrev))]
+      : NBA_TEAMS;
+  return ordered.slice(0, count).map((nba) => ({
+    id: `${leagueId}-${nba.abbrev.toLowerCase()}`,
+    leagueId,
+    name: `${nba.city} ${nba.name}`,
+    shortName: nba.name,
+    abbrev: nba.abbrev,
+    color: nba.color,
+    secondaryColor: nba.secondaryColor,
+    logoUrl: nbaLogoUrl(nba.nbaId),
+  }));
 }
 
 function makePlayers(leagueId: LeagueId, rng: Random, count: number) {
