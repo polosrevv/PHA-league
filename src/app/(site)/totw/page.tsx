@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import Icon from '@/components/Icon';
 import Link from 'next/link';
 import SeasonSelect from '@/components/SeasonSelect';
@@ -39,10 +40,7 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/totw'>) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Team of the Week</h1>
-        <SeasonSelect seasons={seasons} current={season.number} />
-      </div>
+      <PageHeader title="Team of the Week" description="One team picked by the league each week." actions={<SeasonSelect seasons={seasons} current={season.number} />} />
 
       {!latest && <p className="empty card">No team of the week picked yet.</p>}
 

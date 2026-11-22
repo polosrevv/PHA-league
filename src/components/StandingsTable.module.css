@@ -24,3 +24,18 @@
   border-top: 1px solid var(--line);
 }
 .legendSwatch { width: 18px; border-top: 2px dashed var(--gold); }
+
+/* Last 5 results as small chips, newest on the left. */
+.form { display: inline-flex; gap: 3px; }
+.formW, .formL {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-stretch: 100%;
+}
+.formW { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.formL { background: color-mix(in srgb, var(--loss) 16%, transparent); color: var(--loss); }

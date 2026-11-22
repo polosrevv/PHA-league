@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import SeasonSelect from '@/components/SeasonSelect';
 import TransactionText from '@/components/TransactionText';
 import { getPlayers, getSeasons, getTeams, getTransactions } from '@/data/repo';
@@ -21,10 +22,7 @@ export default async function TransactionsPage(props: PageProps<'/transactions'>
 
   return (
     <>
-      <div className="page-head">
-        <h1>Transactions</h1>
-        <SeasonSelect seasons={seasons} current={season.number} />
-      </div>
+      <PageHeader title="Transactions" description="Signings, releases and trades, newest first." actions={<SeasonSelect seasons={seasons} current={season.number} />} />
       {weeks.length === 0 && <p className="empty card">No transactions yet this season.</p>}
       {weeks.map((week) => (
         <section key={week} className="section">

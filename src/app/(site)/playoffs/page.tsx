@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import Bracket from '@/components/Bracket';
 import SeasonSelect from '@/components/SeasonSelect';
 import { getGames, getSeasons, getTeams } from '@/data/repo';
@@ -15,10 +16,7 @@ export default async function PlayoffsPage(props: PageProps<'/playoffs'>) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Playoffs</h1>
-        <SeasonSelect seasons={seasons} current={season.number} />
-      </div>
+      <PageHeader title="Playoffs" actions={<SeasonSelect seasons={seasons} current={season.number} />} />
       {season.status === 'regular' && (
         <p className="muted">
           Projected bracket — if the season ended today. Seeds come straight from the standings.

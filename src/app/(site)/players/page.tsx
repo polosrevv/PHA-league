@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import SeasonSelect from '@/components/SeasonSelect';
 import { getGames, getPlayers, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
@@ -49,10 +50,7 @@ export default async function PlayersPage(props: PageProps<'/players'>) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Player Stats</h1>
-        <SeasonSelect seasons={seasons} current={season.number} />
-      </div>
+      <PageHeader title="Player stats" description="Season averages for every player who has played. Click a column to sort." actions={<SeasonSelect seasons={seasons} current={season.number} />} />
       <div className="pill-tabs" style={{ marginBottom: 16 }}>
         {tab('regular', 'Regular season')}
         {tab('playoffs', 'Playoffs')}

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { fmtAvg, fmtPct } from '@/lib/format';
+import { matchesSearch } from '@/lib/search';
+import styles from './PlayerTable.module.css';
 
 export type PlayerRow = {
   id: string;
@@ -42,8 +44,10 @@ const COLUMNS: { key: SortKey; label: string; format: (row: PlayerRow) => string
 export default function PlayerTable({ rows }: { rows: PlayerRow[] }) {
   const [sortKey, setSortKey] = useState<SortKey>('ppg');
   const [descending, setDescending] = useState(true);
+  const [query, setQuery] = useState('');
 
-  const sorted = [...rows].sort((a, b) => {
+  const visible = rows.filter((r) => matchesSearch([r.username, r.teamName, r.teamAbbrev], query));
+  const sorted = [...visible].sort((a, b) => {
     const x = a[sortKey];
     const y = b[sortKey];
     // Missing percentages always go to the bottom.
@@ -64,7 +68,7 @@ export default function PlayerTable({ rows }: { rows: PlayerRow[] }) {
   }
 
   const header = (key: SortKey, label: string, className?: string) => (
-    <th className={className} aria-sort={sortKey === key ? (descending ? 'descending' : 'ascending') : undefined}>
+    <th key={key} className={className} aria-sort={sortKey === key ? (descending ? 'descending' : 'ascending') : undefined}>
       <button type="button" onClick={() => sortBy(key)} style={{ all: 'unset', cursor: 'pointer' }}>
         {label} {sortKey === key ? (descending ? '▼' : '▲') : ''}
       </button>
@@ -72,38 +76,56 @@ export default function PlayerTable({ rows }: { rows: PlayerRow[] }) {
   );
 
   return (
-    <div className="table-wrap sticky-first">
-      <table>
-        <thead>
-          <tr>
-            {header('username', 'Player', 'left')}
-            {header('teamName', 'Team', 'left')}
-            {COLUMNS.map((c) => header(c.key, c.label))}
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((row) => (
-            <tr key={row.id}>
-              <td className="left">
-                <span className="cell-team">
-                  <PlayerAvatar url={row.avatarUrl ?? undefined} username={row.username} size={28} />
-                  <Link href={`/players/${row.id}`}>{row.username}</Link>
-                </span>
-              </td>
-              <td className="left">
-                <span className="cell-team" title={row.teamName}>
-                  {row.teamLogo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={row.teamLogo} alt="" width={22} height={22} loading="lazy" />
-                  )}
-                  {row.teamAbbrev}
-                </span>
-              </td>
-              {COLUMNS.map((c) => <td key={c.key}>{c.format(row)}</td>)}
+    <>
+      <div className={styles.toolbar}>
+        <label className={styles.search}>
+          <span className={styles.srOnly}>Search players</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by player or team"
+            autoComplete="off"
+          />
+        </label>
+        <span className="muted" aria-live="polite">
+          {visible.length === rows.length ? `${rows.length} players` : `${visible.length} of ${rows.length} players`}
+        </span>
+      </div>
+      <div className="table-wrap sticky-first">
+        <table>
+          <thead>
+            <tr>
+              {header('username', 'Player', 'left')}
+              {header('teamName', 'Team', 'left')}
+              {COLUMNS.map((c) => header(c.key, c.label))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {sorted.map((row) => (
+              <tr key={row.id}>
+                <td className="left">
+                  <span className="cell-team">
+                    <PlayerAvatar url={row.avatarUrl ?? undefined} username={row.username} size={28} />
+                    <Link href={`/players/${row.id}`}>{row.username}</Link>
+                  </span>
+                </td>
+                <td className="left">
+                  <span className="cell-team" title={row.teamName}>
+                    {row.teamLogo && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={row.teamLogo} alt="" width={22} height={22} loading="lazy" />
+                    )}
+                    {row.teamAbbrev}
+                  </span>
+                </td>
+                {COLUMNS.map((c) => <td key={c.key}>{c.format(row)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {sorted.length === 0 && <p className="empty">No players match &ldquo;{query}&rdquo;.</p>}
+      </div>
+    </>
   );
 }

@@ -1,0 +1,26 @@
+/* Full-width band: pulls out of the page container to the screen edges. */
+.band {
+  margin: -28px calc(50% - 50vw) 28px;
+  padding: 0 calc(50vw - 50%);
+  color: #fff;
+  background: var(--brand);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 26px 0 24px;
+}
+.title { margin: 0; color: #fff; font-size: clamp(2.4rem, 6vw, 3.6rem); }
+.description { margin: 6px 0 0; max-width: 62ch; color: #d9c7e6; }
+.actions { display: flex; align-items: center; gap: 12px; color: #d9c7e6; }
+/* The season picker reads as a light control on the purple band. */
+.actions :global(.muted) { color: #d9c7e6; }
+
+@media (max-width: 560px) {
+  .band { margin-top: -20px; margin-bottom: 20px; }
+  .inner { padding: 20px 0 18px; }
+}

@@ -1,3 +1,4 @@
+import type { Result } from '@/lib/form';
 import { fmtPlusMinus, fmtWinPct } from '@/lib/format';
 import type { StandingRow } from '@/lib/standings';
 import type { Team } from '@/lib/types';
@@ -10,9 +11,10 @@ type Props = {
   limit?: number; // show only the top N rows
   playoffLine?: number; // draw a line under this rank
   compact?: boolean; // fewer columns (home page)
+  form?: Map<string, Result[]>; // last few results per team, newest first
 };
 
-export default function StandingsTable({ rows, teams, limit, playoffLine, compact }: Props) {
+export default function StandingsTable({ rows, teams, limit, playoffLine, compact, form }: Props) {
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const shown = limit ? rows.slice(0, limit) : rows;
 
@@ -32,6 +34,7 @@ export default function StandingsTable({ rows, teams, limit, playoffLine, compac
                 <th>PA</th>
                 <th>DIFF</th>
                 <th>STRK</th>
+                {form && <th className="left">Last 5</th>}
               </>
             )}
           </tr>
@@ -60,6 +63,17 @@ export default function StandingsTable({ rows, teams, limit, playoffLine, compac
                         {row.streak || '—'}
                       </span>
                     </td>
+                    {form && (
+                      <td className="left">
+                        <span className={styles.form} aria-label={`Last results, newest first: ${(form.get(row.teamId) ?? []).join(' ')}`}>
+                          {(form.get(row.teamId) ?? []).map((r, i) => (
+                            <span key={i} className={r === 'W' ? styles.formW : styles.formL} aria-hidden>
+                              {r}
+                            </span>
+                          ))}
+                        </span>
+                      </td>
+                    )}
                   </>
                 )}
               </tr>
@@ -69,7 +83,7 @@ export default function StandingsTable({ rows, teams, limit, playoffLine, compac
       </table>
       {playoffLine && (!limit || limit > playoffLine) && (
         <p className={styles.legend}>
-          <span className={styles.legendSwatch} /> Playoff spot — top {playoffLine} make the playoffs
+          <span className={styles.legendSwatch} /> Top {playoffLine} make the playoffs
         </p>
       )}
     </div>

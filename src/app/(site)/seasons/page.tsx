@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import Icon from '@/components/Icon';
 import Link from 'next/link';
 import { PLAYOFF_TEAMS } from '@/config/league';
@@ -43,9 +44,7 @@ export default async function SeasonsPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Past Seasons</h1>
-      </div>
+      <PageHeader title="Past seasons" description="Champions, final standings and stat leaders from finished seasons." />
 
       {summaries.length === 0 && (
         <p className="empty card">

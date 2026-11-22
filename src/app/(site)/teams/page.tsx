@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import TeamLogo from '@/components/TeamLogo';
 import { getGames, getTeams } from '@/data/repo';
@@ -16,10 +17,7 @@ export default async function TeamsPage(props: PageProps<'/teams'>) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Teams</h1>
-        <span className="muted">{teams.length} teams</span>
-      </div>
+      <PageHeader title="Teams" description={`${teams.length} teams this season.`} />
       <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 160px), 1fr))' }}>
         {sorted.map((team, i) => {
           const row = rowByTeam.get(team.id)!;

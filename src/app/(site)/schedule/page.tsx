@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import PageHeader from '@/components/PageHeader';
 import GameGrid from '@/components/GameGrid';
 import SeasonSelect from '@/components/SeasonSelect';
 import { getGames, getSeasons, getTeams } from '@/data/repo';
 import { resolveSeason } from '../resolve';
+import styles from './page.module.css';
 
 export const metadata: Metadata = { title: 'Schedule' };
 
@@ -14,19 +16,24 @@ export default async function SchedulePage(props: PageProps<'/schedule'>) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Schedule &amp; Scores</h1>
-        <SeasonSelect seasons={seasons} current={season.number} />
-      </div>
-      {season.status === 'regular' && (
-        <p>
-          <a href={`#week-${season.currentWeek}`}>Jump to this week (week {season.currentWeek})</a>
-        </p>
-      )}
+      <PageHeader title="Schedule and scores" actions={<SeasonSelect seasons={seasons} current={season.number} />} />
+      {/* Week tabs: jump straight to any week. Finished weeks are filled in, this week is gold. */}
+      <nav className={styles.weeks} aria-label="Weeks">
+        {weeks.map((week) => {
+          const state = isCurrent(week) ? styles.now : week < season.currentWeek ? styles.done : '';
+          return (
+            <a key={week} href={`#week-${week}`} className={`${styles.week} ${state}`} aria-current={isCurrent(week) ? 'true' : undefined}>
+              <span>Week</span>
+              <strong>{week}</strong>
+            </a>
+          );
+        })}
+      </nav>
+
       {weeks.map((week) => (
-        <section key={week} id={`week-${week}`} className="section">
-          <h2>
-            Week {week} {isCurrent(week) && <span className="muted">· This week</span>}
+        <section key={week} id={`week-${week}`} className={`section ${styles.weekSection}`}>
+          <h2 className={styles.weekTitle}>
+            Week {week} {isCurrent(week) && <span className={styles.tag}>This week</span>}
           </h2>
           <GameGrid games={games.filter((g) => g.week === week && g.phase === 'regular')} teams={teams} />
         </section>
