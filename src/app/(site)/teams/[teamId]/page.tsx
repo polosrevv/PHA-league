@@ -8,9 +8,11 @@ import { getAvatars } from '@/lib/roblox';
 import { getGames, getPlayers, getRoster, getSeasonStats, getTeam, getTeams } from '@/data/repo';
 import { fmtAvg, fmtOrdinal, fmtPct, fmtRecord, fmtWinPct } from '@/lib/format';
 import { groupByPlayer } from '@/lib/roster';
+import { recentForm } from '@/lib/form';
 import { computeStandings } from '@/lib/standings';
 import { perGame } from '@/lib/stats';
 import { resolveSeason } from '../../resolve';
+import styles from './page.module.css';
 
 export const metadata: Metadata = { title: 'Team' };
 
@@ -36,6 +38,18 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
   const teamGames = games
     .filter((g) => g.homeTeamId === team.id || g.awayTeamId === team.id)
     .sort((a, b) => a.week - b.week);
+  const nextGame = teamGames.find((g) => g.status === 'scheduled');
+  const form = recentForm(team.id, games);
+
+  // Team leaders among the current roster, in points, rebounds and assists per game.
+  const rosterAverages = current
+    .map((r) => ({ playerId: r.playerId, avg: perGame(byPlayer.get(r.playerId) ?? []) }))
+    .filter((a) => a.avg.gp > 0);
+  const leaders = (['ppg', 'rpg', 'apg'] as const).map((key) => ({
+    key,
+    label: { ppg: 'Points', rpg: 'Rebounds', apg: 'Assists' }[key],
+    top: [...rosterAverages].sort((a, b) => b.avg[key] - a.avg[key])[0],
+  }));
 
   return (
     <>
@@ -70,7 +84,50 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
               standings
             </Link>
           </span>
+          {form.length > 0 && (
+            <span className={styles.form} aria-label={`Last ${form.length} results, newest first: ${form.join(' ')}`}>
+              <span>Last {form.length}</span>
+              {form.map((r, i) => (
+                <span key={i} className={r === 'W' ? styles.formW : styles.formL} aria-hidden>
+                  {r}
+                </span>
+              ))}
+            </span>
+          )}
         </div>
+      </div>
+
+      <div className={styles.overview}>
+        <section>
+          <h2>Next game</h2>
+          {nextGame ? (
+            <GameGrid games={[nextGame]} teams={teams} />
+          ) : (
+            <p className="empty card">No games left on the schedule.</p>
+          )}
+        </section>
+        <section>
+          <h2>Team leaders</h2>
+          <ul className={styles.leaders}>
+            {leaders.map(({ key, label, top }) => {
+              const player = top ? playerById.get(top.playerId) : undefined;
+              return (
+                <li key={key}>
+                  <span className={styles.leaderLabel}>{label}</span>
+                  {player && top ? (
+                    <Link href={`/players/${player.id}`} className={styles.leader}>
+                      <PlayerAvatar url={avatars.get(player.robloxUserId)} username={player.username} size={40} />
+                      <span className={styles.leaderName}>{player.username}</span>
+                      <span className={styles.leaderValue}>{fmtAvg(top.avg[key])}</span>
+                    </Link>
+                  ) : (
+                    <span className="muted">No games yet</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
 
       <section className="section">

@@ -1,0 +1,44 @@
+/* Weeks run down a line on the left, like a timeline. */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); }
+.week { position: relative; padding-bottom: 28px; }
+.week::before {
+  content: '';
+  position: absolute;
+  left: -30px;
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 3px solid var(--bg);
+}
+.weekTitle { margin-bottom: 10px; }
+.moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.move {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.text { flex: 1; min-width: 0; }
+.badge {
+  flex: none;
+  width: 78px;
+  padding: 3px 0;
+  text-align: center;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+/* Kinds of moves, each with its own badge color (the word on the badge says which). */
+.sign { background: color-mix(in srgb, var(--win) 16%, transparent); color: var(--win); }
+.release { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+.trade { background: color-mix(in srgb, var(--brand-2) 16%, transparent); color: var(--link); }
+
+@media (max-width: 560px) {
+  .move { flex-wrap: wrap; }
+  .badge { order: -1; }
+}

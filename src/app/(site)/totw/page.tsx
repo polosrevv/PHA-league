@@ -45,29 +45,38 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/totw'>) {
       {!latest && <p className="empty card">No team of the week picked yet.</p>}
 
       {latest && latestTeam && latestResult && (
+        // The pick in its own jersey colors: main color with the second color as trim.
         <div
-          className="card reveal"
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 18,
-            borderLeft: `8px solid ${latestTeam.color}`,
-            background: `color-mix(in srgb, ${latestTeam.color} 10%, var(--surface))`,
+            gap: 22,
+            padding: '24px 24px 28px',
+            color: '#fff',
+            borderRadius: 'var(--radius-lg)',
+            background: latestTeam.color,
+            borderBottom: `8px solid ${latestTeam.secondaryColor}`,
           }}
         >
-          <TeamLogo team={latestTeam} size={88} />
-          <div>
-          <span className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Icon name="trophy" size={14} /> Week {latest.week}
+          <span style={{ display: 'grid', placeItems: 'center', width: 112, height: 112, flex: 'none', borderRadius: '50%', background: '#fff' }}>
+            <TeamLogo team={latestTeam} size={84} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, opacity: 0.9 }}>
+              <Icon name="trophy" size={16} /> Team of the Week, week {latest.week}
             </span>
-          <h2 style={{ fontSize: '1.8rem', margin: '4px 0' }}>
-            <Link href={`/teams/${latestTeam.id}`}>{latestTeam.name}</Link>
-          </h2>
-          {latestResult.game ? (
-            <Link href={`/games/${latestResult.game.id}`}>{latestResult.text}</Link>
-          ) : (
-            <span>{latestResult.text}</span>
-          )}
+            <h2 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', margin: '4px 0 6px' }}>
+              <Link href={`/teams/${latestTeam.id}`} style={{ color: '#fff' }}>
+                {latestTeam.name}
+              </Link>
+            </h2>
+            {latestResult.game ? (
+              <Link href={`/games/${latestResult.game.id}`} style={{ color: '#fff', fontWeight: 600, textDecoration: 'underline' }}>
+                {latestResult.text}
+              </Link>
+            ) : (
+              <span>{latestResult.text}</span>
+            )}
           </div>
         </div>
       )}

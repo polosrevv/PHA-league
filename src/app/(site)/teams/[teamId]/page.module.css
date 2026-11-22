@@ -1,0 +1,29 @@
+/* Last 5 results inside the team-color header */
+.form { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 0.85rem; font-weight: 600; }
+.form > span:first-child { margin-right: 6px; opacity: 0.85; }
+.formW, .formL {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #fff;
+}
+.formW { color: #0f7a3a; }
+.formL { color: #b3261e; }
+
+/* Next game beside the team's leaders */
+.overview { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); margin-top: 36px; }
+@media (max-width: 800px) {
+  .overview { grid-template-columns: 1fr; }
+}
+.leaders { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text); }
+.leaders li { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.leaderLabel { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+.leader { display: flex; align-items: center; gap: 10px; color: var(--text); min-width: 0; }
+.leader:hover { text-decoration: none; }
+.leader:hover .leaderName { text-decoration: underline; }
+.leaderName { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderValue { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 1.6rem; line-height: 1; }
