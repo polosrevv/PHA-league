@@ -1,0 +1,5 @@
+/* Long-form text pages (privacy, terms): a comfortable reading width. */
+.legal { max-width: 68ch; line-height: 1.7; }
+.legal h2 { margin-top: 32px; font-size: 1.5rem; }
+.legal ul { padding-left: 22px; }
+.legal li { margin: 6px 0; }

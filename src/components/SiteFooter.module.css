@@ -55,3 +55,4 @@
   .inner { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
   .col:last-child { grid-column: 1 / -1; }
 }
+.bottom a { color: #cdbbdc; margin-left: 10px; }

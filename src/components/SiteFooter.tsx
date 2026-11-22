@@ -65,7 +65,9 @@ export default function SiteFooter() {
         <span>
           © {new Date().getFullYear()} {LEAGUE.fullName}
         </span>
-        <span>Not affiliated with the NBA or Roblox.</span>
+        <span>
+          Not affiliated with the NBA or Roblox. <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>
+        </span>
       </div>
     </footer>
   );
