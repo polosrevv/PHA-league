@@ -29,7 +29,7 @@
   --gutter: 16px;
   --max: 1160px;
   --font: var(--font-archivo), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: var(--font-graduate), Georgia, serif;
+  --font-display: var(--font-barlow), 'Arial Narrow', sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -63,10 +63,19 @@ img { max-width: 100%; }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Type scale: 1.25 ratio. Graduate (jersey lettering) for page and section titles only. */
-h1, h2 { font-family: var(--font-display); font-weight: 400; line-height: 1.1; margin: 0 0 12px; letter-spacing: 0.01em; }
-h1 { font-size: clamp(1.9rem, 4.6vw, 2.75rem); }
-h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); }
+/* Type scale: 1.25 ratio. Headlines use the heavy slanted display face, set in capitals
+   like on-screen basketball graphics. */
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1;
+  margin: 0 0 12px;
+  letter-spacing: 0.005em;
+}
+h1 { font-size: clamp(2.2rem, 5.2vw, 3.2rem); }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.05rem); }
 h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.25; margin: 0 0 8px; }
 
 /* ---------- layout helpers ---------- */

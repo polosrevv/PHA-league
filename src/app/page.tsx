@@ -1,10 +1,9 @@
-// The home page: the PHA home floor, this week in the league, and a way into everything.
+// The home page: the game of the week, this week in the league, and a way into everything.
 import Image from 'next/image';
 import Link from 'next/link';
 import { LEAGUE, PLAYOFF_TEAMS } from '@/config/league';
 import AccountButton from '@/components/AccountButton';
 import GameGrid from '@/components/GameGrid';
-import HardwoodCourt from '@/components/HardwoodCourt';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import SiteFooter from '@/components/SiteFooter';
 import StandingsTable from '@/components/StandingsTable';
@@ -16,6 +15,7 @@ import {
 import { fmtAvg, fmtRecord } from '@/lib/format';
 import { getAvatars } from '@/lib/roblox';
 import { currentTeamId, groupByPlayer } from '@/lib/roster';
+import { pickGameOfTheWeek } from '@/lib/gameOfTheWeek';
 import { computeStandings } from '@/lib/standings';
 import { perGame } from '@/lib/stats';
 import styles from './page.module.css';
@@ -49,11 +49,13 @@ export default async function Home() {
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerById = new Map(players.map((p) => [p.id, p]));
   const standings = computeStandings(teams, games);
-  const first = standings[0];
-  const leader = first && teamById.get(first.teamId);
+  const rowByTeam = new Map(standings.map((r) => [r.teamId, r]));
 
   const thisWeek = season ? games.filter((g) => g.week === season.currentWeek) : [];
   const lastWeek = season ? games.filter((g) => g.week === season.currentWeek - 1) : [];
+  const gotw = season ? pickGameOfTheWeek(games, standings, season.currentWeek) : null;
+  const gotwHome = gotw ? teamById.get(gotw.homeTeamId) : undefined;
+  const gotwAway = gotw ? teamById.get(gotw.awayTeamId) : undefined;
   const finals = games.filter((g) => g.status === 'final').sort((a, b) => b.week - a.week).slice(0, 12);
   const latestTotw = totw.at(-1);
   const totwTeam = latestTotw ? teamById.get(latestTotw.teamId) : undefined;
@@ -73,7 +75,7 @@ export default async function Home() {
 
   return (
     <div className={styles.page}>
-      {/* ---------- the home floor ---------- */}
+      {/* ---------- top: game of the week ---------- */}
       <header className={styles.hero}>
         <nav className={styles.topbar} aria-label="Main">
           <Link href="/" className={styles.brand}>
@@ -88,47 +90,75 @@ export default async function Home() {
           </div>
         </nav>
 
-        <div className={styles.heroText}>
-          <div>
-            <h1 className={styles.title}>{LEAGUE.fullName}</h1>
-            <p className={styles.tagline}>
-              The league for Practical on Roblox. Standings, box scores and player stats from every game.
+        {gotw && gotwHome && gotwAway ? (
+          <section className={styles.matchup} aria-label="Game of the week">
+            <p className={styles.matchupLabel}>
+              Game of the week, week {gotw.week}
+              {gotw.status === 'scheduled' ? '' : gotw.status === 'forfeit' ? ', forfeit' : ', final'}
             </p>
-            <div className={styles.heroButtons}>
-              <Link href="/standings" className={styles.goldButton}>
-                See the standings
-              </Link>
-              <Link href="/schedule" className={styles.lineButton}>
-                This week&apos;s games
-              </Link>
+            <div
+              className={styles.sides}
+              style={
+                {
+                  '--away': gotwAway.color,
+                  '--away-2': gotwAway.secondaryColor,
+                  '--home': gotwHome.color,
+                  '--home-2': gotwHome.secondaryColor,
+                } as React.CSSProperties
+              }
+            >
+              {[
+                { team: gotwAway, score: gotw.awayScore, side: styles.away, where: 'Away' },
+                { team: gotwHome, score: gotw.homeScore, side: styles.home, where: 'Home' },
+              ].map(({ team, score, side, where }) => {
+                const record = rowByTeam.get(team.id);
+                return (
+                  <Link key={team.id} href={`/teams/${team.id}`} className={`${styles.side} ${side}`}>
+                    <span className={styles.sideLogo}>
+                      <TeamLogo team={team} size={96} />
+                    </span>
+                    <span className={styles.sideText}>
+                      <span className={styles.sideCity}>{team.name.replace(team.shortName, '').trim()}</span>
+                      <span className={styles.sideName}>{team.shortName}</span>
+                      <span className={styles.sideRecord}>
+                        {where}, {record ? fmtRecord(record.wins, record.losses) : '0-0'}
+                      </span>
+                    </span>
+                    {gotw.status === 'final' && <span className={styles.sideScore}>{score}</span>}
+                  </Link>
+                );
+              })}
+              <span className={styles.vs} aria-hidden>
+                {gotw.status === 'final' ? 'Final' : 'vs'}
+              </span>
             </div>
-          </div>
-
-          {season && (
-            <dl className={styles.facts}>
-              <div>
-                <dt>Season {season.number}</dt>
-                <dd>
-                  Week {season.currentWeek} of {season.totalWeeks}
-                </dd>
-              </div>
-              {leader && first && (
-                <div>
-                  <dt>In first</dt>
-                  <dd>
-                    <Link href={`/teams/${leader.id}`} className={styles.factTeam}>
-                      <TeamLogo team={leader} size={30} />
-                      {leader.shortName}, {fmtRecord(first.wins, first.losses)}
-                    </Link>
-                  </dd>
-                </div>
+            <div className={styles.matchupFoot}>
+              {gotw.status === 'scheduled' ? (
+                <span>
+                  The two best records meeting this week. {thisWeek.length - 1} other games on the schedule.
+                </span>
+              ) : (
+                <Link href={`/games/${gotw.id}`}>Read the box score</Link>
               )}
-            </dl>
-          )}
-        </div>
+              <Link href="/schedule">All of week {gotw.week}</Link>
+            </div>
+          </section>
+        ) : null}
 
-        <div className={styles.floorWrap}>
-          <HardwoodCourt className={styles.floor} />
+        <div className={styles.intro}>
+          <h1 className={styles.title}>{LEAGUE.fullName}</h1>
+          <p className={styles.tagline}>
+            The league for Practical on Roblox. Standings, box scores and player stats from every game
+            {season ? `, now in week ${season.currentWeek} of season ${season.number}` : ''}.
+          </p>
+          <div className={styles.heroButtons}>
+            <Link href="/standings" className={styles.goldButton}>
+              See the standings
+            </Link>
+            <Link href="/players" className={styles.lineButton}>
+              Player stats
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -262,7 +292,7 @@ export default async function Home() {
             <StandingsTable rows={standings} teams={teams} limit={PLAYOFF_TEAMS + 2} playoffLine={PLAYOFF_TEAMS} compact />
           </div>
 
-          <div className={styles.side}>
+          <div className={styles.sideStack}>
             {totwTeam && latestTotw && (
               <Link
                 href="/totw"

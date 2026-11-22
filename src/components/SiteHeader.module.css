@@ -37,7 +37,8 @@
 .brandText strong {
   display: block;
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 800;
+  font-style: italic;
   font-size: 1.45rem;
   line-height: 1;
 }

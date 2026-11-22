@@ -1,14 +1,10 @@
 .page { overflow-x: hidden; }
 
 /* =====================================================================
-   Hero: arena purple on top, the hardwood floor below it.
-   The floor is the one loud thing on the site, and its lines paint on once.
+   Top of the page: arena purple, the game of the week as a broadcast
+   matchup graphic, then the league intro.
    ===================================================================== */
-.hero {
-  position: relative;
-  color: #fff;
-  background: var(--brand);
-}
+.hero { background: var(--brand); color: #fff; }
 .topbar {
   max-width: var(--max);
   margin: 0 auto;
@@ -24,7 +20,9 @@
   gap: 10px;
   color: #fff;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.6rem;
 }
 .brand:hover { text-decoration: none; }
 .roundLogo { border-radius: 50%; }
@@ -35,23 +33,137 @@
   .topLinks > a:not([class]) { display: none; }
 }
 
-.heroText {
+/* ---------- game of the week ---------- */
+.matchup { max-width: var(--max); margin: 0 auto; padding: 18px var(--gutter) 0; }
+.matchupLabel {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--gold);
+}
+.sides {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 260px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  /* Each side is a team's jersey; the slanted split meets in the middle. */
+  background:
+    linear-gradient(104deg, var(--away) 0 50%, var(--home) 50% 100%);
+}
+/* Thin stripes in each team's second color along the bottom, like jersey trim. */
+.sides::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  background: linear-gradient(104deg, var(--away-2) 0 50%, var(--home-2) 50% 100%);
+}
+.side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 32px 36px;
+  color: #fff;
+  min-width: 0;
+}
+.side:hover { text-decoration: none; }
+.side:hover .sideName { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.home { flex-direction: row-reverse; text-align: right; }
+.sideLogo {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.18);
+}
+.sideText { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.sideCity { font-weight: 600; opacity: 0.9; }
+.sideName {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: clamp(2rem, 4.6vw, 3.6rem);
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.sideRecord { margin-top: 6px; font-weight: 600; opacity: 0.9; }
+.sideScore {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(3rem, 7vw, 5rem);
+  line-height: 1;
+}
+.home .sideScore { margin-left: 0; margin-right: auto; }
+.vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--brand);
+  border: 3px solid var(--gold);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+}
+.matchupFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 2px 0;
+  color: #d9c7e6;
+  font-size: 0.92rem;
+}
+.matchupFoot a { color: #fff; font-weight: 600; }
+
+@media (max-width: 720px) {
+  .sides {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    background: linear-gradient(170deg, var(--away) 0 50%, var(--home) 50% 100%);
+  }
+  .sides::after { background: linear-gradient(90deg, var(--away-2) 0 50%, var(--home-2) 50% 100%); }
+  .side { padding: 20px 20px 24px; gap: 14px; }
+  .home { flex-direction: row; text-align: left; }
+  .home .sideScore { margin-left: auto; margin-right: 0; }
+  .sideLogo { width: 76px; height: 76px; }
+  .sideLogo img { width: 58px !important; height: 58px !important; }
+  .vs { left: auto; right: 20px; min-width: 48px; height: 48px; font-size: 1.1rem; }
+}
+
+/* ---------- league intro ---------- */
+.intro {
   max-width: var(--max);
   margin: 0 auto;
-  padding: 28px var(--gutter) 0;
+  padding: 36px var(--gutter) 40px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 24px 48px;
+  gap: 16px 40px;
 }
-.title {
-  margin: 0;
-  max-width: 14ch;
-  font-size: clamp(2.5rem, 6.4vw, 4.6rem);
-  line-height: 0.95;
-  color: #fff;
-}
-.tagline { max-width: 46ch; margin: 18px 0 24px; color: #dccbe9; font-size: 1.08rem; }
+.title { margin: 0; font-size: clamp(2.4rem, 6vw, 4rem); color: #fff; grid-column: 1 / -1; }
+.tagline { max-width: 56ch; margin: 0; color: #dccbe9; font-size: 1.05rem; }
 .heroButtons { display: flex; flex-wrap: wrap; gap: 12px; }
 .goldButton, .lineButton {
   display: inline-flex;
@@ -65,69 +177,20 @@
 .goldButton:hover { text-decoration: none; background: #ffd25c; border-color: #ffd25c; }
 .lineButton { color: #fff; border: 2px solid rgba(255, 255, 255, 0.4); }
 .lineButton:hover { text-decoration: none; border-color: #fff; }
-
-/* Season facts on the right, set like a scoreboard. */
-.facts { margin: 0; display: flex; flex-direction: column; gap: 14px; border-left: 3px solid var(--gold); padding-left: 18px; }
-.facts dt { font-size: 0.85rem; color: #cdb8dd; }
-.facts dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
-.factTeam { display: inline-flex; align-items: center; gap: 10px; color: #fff; }
-.factTeam img { background: #fff; border-radius: 50%; padding: 3px; box-sizing: content-box; }
-
-@media (max-width: 760px) {
-  .heroText { grid-template-columns: 1fr; padding-top: 24px; }
-  .facts { flex-direction: row; flex-wrap: wrap; gap: 12px 28px; }
+@media (max-width: 720px) {
+  .intro { grid-template-columns: 1fr; padding-top: 28px; }
 }
 
-/* The floor, tilted like a broadcast camera looking down the sideline. */
-.floorWrap {
-  /* Purple runs behind the top of the floor, then gives way to the page. */
-  background: linear-gradient(to bottom, var(--brand) 55%, var(--bg) 55%);
-  padding: 20px var(--gutter) 28px;
-  perspective: 1400px;
-}
-.floorWrap > svg { max-width: calc(var(--max) - var(--gutter) * 2); margin: 0 auto; }
-.floor {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform: rotateX(24deg);
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 30px 40px rgba(20, 0, 30, 0.35));
-}
-@media (max-width: 700px) {
-  .floorWrap { padding-top: 24px; perspective: none; }
-  .floor { transform: none; }
-}
-
-/* Floor parts (classes set inside HardwoodCourt.tsx) */
-.floor :global(.apron) { fill: #3a0a52; }
-.floor :global(.apronText) {
-  fill: var(--gold);
-  font-family: var(--font-display);
-  font-size: 26px;
-  letter-spacing: 6px;
-}
-.floor :global(.paint) { fill: var(--brand-2); }
-.floor :global(.line) { fill: none; stroke: #fff; stroke-width: 3; }
-.floor :global(.boundary) { stroke-width: 4; }
-.floor :global(.dashed) { stroke-dasharray: 10 10; }
-.floor :global(.rimboard) { stroke: #fff; stroke-width: 5; }
-.floor :global(.rim) { fill: none; stroke: var(--red); stroke-width: 3; }
-
-/* The one page-load moment: paint fades in, lines are painted, then the center decal lands. */
-.floor :global(.paint) { animation: paint-in 0.8s ease 0.1s both; }
-.floor :global(.line[pathLength]) {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw 1.4s var(--ease) 0.4s forwards;
-}
-.floor :global(.dashed) { opacity: 0; animation: paint-in 0.6s ease 1.4s forwards; }
-.floor :global(.decal) { transform-origin: 470px 250px; animation: decal-in 0.7s var(--ease) 1.3s both; }
-@keyframes paint-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes decal-in {
-  from { opacity: 0; transform: scale(1.6) rotate(-30deg); }
-  to { opacity: 1; transform: none; }
+/* The one page-load moment: the two sides slide in from their own edges. */
+.away { animation: from-left 0.6s var(--ease) 0.1s both; }
+.home { animation: from-right 0.6s var(--ease) 0.1s both; }
+.vs { animation: pop 0.4s var(--ease) 0.55s both; }
+@keyframes from-left { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (max-width: 720px) {
+  @keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(0.5); } to { opacity: 1; transform: translateY(-50%); } }
+  .vs { transform: translateY(-50%); }
 }
 
 /* =====================================================================
@@ -147,7 +210,7 @@
   padding: 0 16px;
   background: var(--gold);
   color: var(--brand);
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: 800; font-style: italic;
 }
 /* min-width: 0 stops the long ticker from stretching the page sideways on phones. */
 .tickerViewport { overflow: hidden; flex: 1; min-width: 0; }
@@ -218,11 +281,11 @@
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .who a { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who span { font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.number { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; }
+.number { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 1.6rem; line-height: 1; }
 
 /* Standings beside team of the week and moves */
 .split { display: grid; gap: 40px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
-.side { display: flex; flex-direction: column; gap: 32px; }
+.sideStack { display: flex; flex-direction: column; gap: 32px; }
 @media (max-width: 880px) {
   .split { grid-template-columns: 1fr; }
 }
@@ -239,7 +302,7 @@
 .totw:hover { text-decoration: none; filter: brightness(1.06); }
 .totwLabel { display: block; font-size: 0.85rem; opacity: 0.85; margin-bottom: 10px; }
 .totwBody { display: flex; align-items: center; gap: 14px; }
-.totwBody strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; line-height: 1.1; }
+.totwBody strong { display: block; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.1; }
 .totwBody strong + span { font-size: 0.9rem; opacity: 0.85; }
 .totwLogo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #fff; flex: none; }
 
