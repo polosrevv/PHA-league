@@ -14,6 +14,13 @@ function seed(): LeagueData {
   return generateLeagueData({ teams: 30, totalWeeks: 10, weeksPlayed: 6, seed: 1 });
 }
 
+// Files saved before a feature existed won't have its section yet; start those sections empty.
+function withDefaults(data: LeagueData): LeagueData {
+  data.news ??= [];
+  data.awards ??= [];
+  return data;
+}
+
 // Tests run against a fresh in-memory copy so they never touch the real file.
 const inMemory = Boolean(process.env.VITEST);
 let cache: { data: LeagueData; mtime: number } | null = null;
@@ -29,7 +36,7 @@ export function readDB(): LeagueData {
   }
   // Re-read only when the file changed since last time.
   const mtime = fs.statSync(FILE).mtimeMs;
-  if (!cache || cache.mtime !== mtime) cache = { data: JSON.parse(fs.readFileSync(FILE, 'utf8')), mtime };
+  if (!cache || cache.mtime !== mtime) cache = { data: withDefaults(JSON.parse(fs.readFileSync(FILE, 'utf8'))), mtime };
   return cache.data;
 }
 

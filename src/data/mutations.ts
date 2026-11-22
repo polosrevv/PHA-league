@@ -1,6 +1,6 @@
 // Every change an admin can make, as plain functions that edit the league data in place.
 // The store (store.ts) loads the data, runs one of these, and saves it.
-import type { PlayerGameStats, Player } from '@/lib/types';
+import type { AwardKey, NewsItem, Player, PlayerGameStats } from '@/lib/types';
 import type { LeagueData } from './fake/generate';
 
 function currentSeason(db: LeagueData) {
@@ -97,4 +97,31 @@ export function setTeamOfTheWeek(db: LeagueData, week: number, teamId: string) {
 export function advanceWeek(db: LeagueData) {
   const season = currentSeason(db);
   season.currentWeek = Math.min(season.currentWeek + 1, season.totalWeeks);
+}
+
+export function addNews(db: LeagueData, input: { title: string; body: string; date: string }): NewsItem {
+  const title = input.title.trim();
+  const body = input.body.trim();
+  if (!title) throw new Error('Give the post a title.');
+  if (!body) throw new Error('Write some text for the post.');
+  const next = db.news.reduce((max, n) => Math.max(max, Number(n.id.replace(/\D/g, '')) || 0), 0) + 1;
+  const item = { id: `news-${next}`, seasonId: currentSeason(db).id, date: input.date, title, body };
+  db.news.unshift(item); // newest first
+  return item;
+}
+
+export function deleteNews(db: LeagueData, newsId: string) {
+  db.news = db.news.filter((n) => n.id !== newsId);
+}
+
+export function setAward(db: LeagueData, award: AwardKey, playerId: string) {
+  const seasonId = currentSeason(db).id;
+  const existing = db.awards.find((a) => a.seasonId === seasonId && a.award === award);
+  if (existing) existing.playerId = playerId;
+  else db.awards.push({ seasonId, award, playerId });
+}
+
+export function removeAward(db: LeagueData, award: AwardKey) {
+  const seasonId = currentSeason(db).id;
+  db.awards = db.awards.filter((a) => !(a.seasonId === seasonId && a.award === award));
 }

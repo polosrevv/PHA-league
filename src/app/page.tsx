@@ -10,9 +10,9 @@ import StandingsTable from '@/components/StandingsTable';
 import TeamLogo from '@/components/TeamLogo';
 import TransactionText from '@/components/TransactionText';
 import {
-  getGames, getPlayers, getRoster, getSeason, getSeasonStats, getTeams, getTeamsOfTheWeek, getTransactions,
+  getGames, getNews, getPlayers, getRoster, getSeason, getSeasonStats, getTeams, getTeamsOfTheWeek, getTransactions,
 } from '@/data/repo';
-import { fmtAvg, fmtRecord } from '@/lib/format';
+import { fmtAvg, fmtDate, fmtRecord } from '@/lib/format';
 import { getAvatars } from '@/lib/roblox';
 import { currentTeamId, groupByPlayer } from '@/lib/roster';
 import { pickGameOfTheWeek } from '@/lib/gameOfTheWeek';
@@ -71,6 +71,7 @@ export default async function Home() {
     label: { ppg: 'Points per game', rpg: 'Rebounds per game', apg: 'Assists per game' }[key],
     top: [...averages].sort((a, b) => b.avg[key] - a.avg[key]).slice(0, 3),
   }));
+  const news = (await getNews()).slice(0, 3);
   const avatars = await getAvatars(boards.flatMap((b) => b.top.map((t) => playerById.get(t.playerId)!.robloxUserId)));
 
   return (
@@ -216,6 +217,25 @@ export default async function Home() {
                 <GameGrid games={lastWeek} teams={teams} scroll />
               </>
             )}
+          </section>
+        )}
+
+        {/* ---------- league news ---------- */}
+        {news.length > 0 && (
+          <section className={styles.section}>
+            <div className={styles.head}>
+              <h2>League news</h2>
+              <Link href="/news">All news</Link>
+            </div>
+            <div className={styles.news}>
+              {news.map((item) => (
+                <Link key={item.id} href={`/news#${item.id}`} className={styles.newsItem}>
+                  <time dateTime={item.date}>{fmtDate(item.date)}</time>
+                  <strong>{item.title}</strong>
+                  <span>{item.body.split(/\n\s*\n/)[0]}</span>
+                </Link>
+              ))}
+            </div>
           </section>
         )}
 

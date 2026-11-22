@@ -339,3 +339,21 @@
 }
 .linkInner h2 { margin: 0 0 6px; }
 .linkInner p { margin: 0; max-width: 56ch; color: #dccbe9; }
+
+/* League news: up to three posts across, each a plain block with a gold edge. */
+.news { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.newsItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+}
+.newsItem:hover { text-decoration: none; border-color: var(--brand-2); border-left-color: var(--gold); }
+.newsItem time { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.newsItem strong { font-size: 1.1rem; }
+.newsItem span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

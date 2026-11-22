@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtAvg, fmtOrdinal, fmtPct, fmtPlusMinus, fmtRecord, fmtWinPct } from '@/lib/format';
+import { fmtAvg, fmtDate, fmtOrdinal, fmtPct, fmtPlusMinus, fmtRecord, fmtWinPct } from '@/lib/format';
 
 describe('format', () => {
   it('fmtPct shows one decimal or a dash', () => {
@@ -29,5 +29,10 @@ describe('format', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(fmtOrdinal)).toEqual([
       '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th',
     ]);
+  });
+
+  it('fmtDate writes a date as words, the same in every time zone', () => {
+    expect(fmtDate('2026-11-20')).toBe('November 20, 2026');
+    expect(fmtDate('2026-01-01')).toBe('January 1, 2026');
   });
 });

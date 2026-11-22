@@ -2,7 +2,7 @@
 // It's deterministic: the same options always produce exactly the same data.
 import { points, teamScore } from '@/lib/stats';
 import type {
-  Game, Player, PlayerGameStats, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, Transaction,
+  Award, Game, NewsItem, Player, PlayerGameStats, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, Transaction,
 } from '@/lib/types';
 import { NBA_TEAMS, nbaLogoUrl } from '../nba';
 import { NAME_ENDS, NAME_STARTS } from './names';
@@ -17,6 +17,8 @@ export type LeagueData = {
   stats: PlayerGameStats[];
   transactions: Transaction[];
   totw: TeamOfTheWeek[];
+  news: NewsItem[];
+  awards: Award[];
 };
 
 type Options = { teams: number; totalWeeks: number; weeksPlayed: number; seed: number };
@@ -75,7 +77,16 @@ export function generateLeagueData(opts: Options): LeagueData {
     if (best) totw.push({ seasonId, week, teamId: best.teamId });
   }
 
-  return { teams, players, seasons: [season], roster, games, stats, transactions, totw };
+  const news: NewsItem[] = [
+    {
+      id: 'news-1',
+      seasonId,
+      date: '2026-11-20',
+      title: 'Week 6 is in the books',
+      body: 'Six weeks down, four to go. The race for the last playoff spots is tight.\n\nCheck the standings to see who is above the line.',
+    },
+  ];
+  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [] };
 }
 
 // Teams come from the NBA list, in order. (Fewer than 30 is handy for small, quick tests.)

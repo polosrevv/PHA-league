@@ -71,3 +71,20 @@
   .info { padding-bottom: 20px; }
   .statline { justify-content: center; gap: 18px; }
 }
+
+/* Award badges under the stat line */
+.awards { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.awards li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .awards { justify-content: center; }
+}

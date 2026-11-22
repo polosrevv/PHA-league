@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getGames, getPlayer, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
+import { getAwards, getGames, getPlayer, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
+import { AWARDS } from '@/lib/types';
 import { fmtAvg, fmtPct, fmtPlusMinus } from '@/lib/format';
 import { currentTeamId } from '@/lib/roster';
 import { getAvatars } from '@/lib/roblox';
@@ -47,6 +48,8 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
   // (Once the database is added, a link is saved, so everyone sees the badge.)
   const viewer = await getCurrentUser();
   const verified = viewer?.robloxUserId === player.robloxUserId;
+  const seasonNumber = new Map(seasons.map((s) => [s.id, s.number]));
+  const awards = (await getAwards()).filter((a) => a.playerId === player.id);
 
   return (
     <>
@@ -103,6 +106,15 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
               </div>
             ))}
           </div>
+          {awards.length > 0 && (
+            <ul className={styles.awards} aria-label="Awards">
+              {awards.map((a) => (
+                <li key={`${a.seasonId}-${a.award}`}>
+                  <Icon name="trophy" size={14} /> {AWARDS[a.award]}, season {seasonNumber.get(a.seasonId)}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 

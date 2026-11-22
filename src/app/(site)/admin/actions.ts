@@ -4,8 +4,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  advanceWeek, applyGameResult, recordForfeit, releasePlayer, resetGame, setTeamOfTheWeek, signPlayer, tradePlayer,
+  addNews, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, resetGame, setAward,
+  setTeamOfTheWeek, signPlayer, tradePlayer,
 } from '@/data/mutations';
+import { AWARDS, type AwardKey } from '@/lib/types';
 import { readDB, updateDB } from '@/data/store';
 import { requireAdmin } from '@/lib/auth/current';
 import { parseExport } from '@/lib/exportParser';
@@ -142,5 +144,43 @@ export async function setTotwAction(form: FormData) {
 export async function advanceWeekAction() {
   await requireAdmin();
   updateDB((db) => advanceWeek(db));
+  revalidatePath('/', 'layout');
+}
+
+export async function addNewsAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  let posted;
+  try {
+    posted = updateDB((db) => addNews(db, { title: text(form, 'title'), body: text(form, 'body'), date: new Date().toISOString().slice(0, 10) }));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: `Posted "${posted.title}".` };
+}
+
+export async function deleteNewsAction(form: FormData) {
+  await requireAdmin();
+  updateDB((db) => deleteNews(db, text(form, 'newsId')));
+  revalidatePath('/', 'layout');
+}
+
+export async function setAwardAction(form: FormData) {
+  await requireAdmin();
+  const award = text(form, 'award') as AwardKey;
+  const playerId = text(form, 'playerId');
+  if (!(award in AWARDS) || !playerId) return;
+  updateDB((db) => {
+    if (!db.players.some((p) => p.id === playerId)) throw new Error('That player does not exist.');
+    setAward(db, award, playerId);
+  });
+  revalidatePath('/', 'layout');
+}
+
+export async function removeAwardAction(form: FormData) {
+  await requireAdmin();
+  const award = text(form, 'award') as AwardKey;
+  if (!(award in AWARDS)) return;
+  updateDB((db) => removeAward(db, award));
   revalidatePath('/', 'layout');
 }

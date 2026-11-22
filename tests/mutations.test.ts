@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
-  advanceWeek, applyGameResult, recordForfeit, releasePlayer, resetGame, setTeamOfTheWeek, signPlayer, tradePlayer,
+  addNews, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, resetGame, setAward,
+  setTeamOfTheWeek, signPlayer, tradePlayer,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
 
@@ -86,5 +87,36 @@ describe('league mutations', () => {
     db.seasons[0].currentWeek = 6;
     advanceWeek(db);
     expect(db.seasons[0].currentWeek).toBe(6);
+  });
+});
+
+describe('news and awards', () => {
+  it('posts news newest first and can delete a post', () => {
+    const db = fresh();
+    const first = addNews(db, { title: 'Season 1 tips off', body: 'Hello', date: '2026-11-01' });
+    const second = addNews(db, { title: 'Trade deadline', body: 'Week 5', date: '2026-11-15' });
+    expect(db.news.slice(0, 2).map((n) => n.id)).toEqual([second.id, first.id]);
+    deleteNews(db, first.id);
+    expect(db.news.some((n) => n.id === first.id)).toBe(false);
+    expect(db.news[0].id).toBe(second.id);
+  });
+
+  it('refuses news without a title or body', () => {
+    const db = fresh();
+    expect(() => addNews(db, { title: ' ', body: 'x', date: '2026-11-01' })).toThrow(/title/);
+    expect(() => addNews(db, { title: 'x', body: '', date: '2026-11-01' })).toThrow(/text/);
+  });
+
+  it('gives each award to one player per season, replacing an earlier pick', () => {
+    const db = fresh();
+    setAward(db, 'MVP', db.players[0].id);
+    setAward(db, 'MVP', db.players[1].id);
+    setAward(db, 'DPOY', db.players[0].id);
+    expect(db.awards).toEqual([
+      { seasonId: 's1', award: 'MVP', playerId: db.players[1].id },
+      { seasonId: 's1', award: 'DPOY', playerId: db.players[0].id },
+    ]);
+    removeAward(db, 'MVP');
+    expect(db.awards.map((a) => a.award)).toEqual(['DPOY']);
   });
 });

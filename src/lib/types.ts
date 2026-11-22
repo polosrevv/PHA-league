@@ -87,3 +87,18 @@ export type Transaction = {
 };
 
 export type TeamOfTheWeek = { seasonId: string; week: number; teamId: string };
+
+// A short news post written by an admin. Body is plain text; blank lines start new paragraphs.
+export type NewsItem = { id: string; seasonId: string; date: string; title: string; body: string };
+
+// Season awards, picked by admins. One player per award per season.
+export const AWARDS = {
+  MVP: 'Most Valuable Player',
+  DPOY: 'Defensive Player of the Year',
+  ROY: 'Rookie of the Year',
+  MIP: 'Most Improved Player',
+  SMOY: 'Sixth Man of the Year',
+  FMVP: 'Finals MVP',
+} as const;
+export type AwardKey = keyof typeof AWARDS;
+export type Award = { seasonId: string; award: AwardKey; playerId: string };

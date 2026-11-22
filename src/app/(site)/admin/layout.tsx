@@ -16,6 +16,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin">Games</Link>
         <Link href="/admin/rosters">Rosters</Link>
         <Link href="/admin/totw">Team of the Week</Link>
+        <Link href="/admin/news">News</Link>
+        <Link href="/admin/awards">Awards</Link>
       </nav>
       {children}
     </>
