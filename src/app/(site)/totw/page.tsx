@@ -54,7 +54,7 @@ export default async function TeamOfTheWeekPage(props: PageProps<'/totw'>) {
             alignItems: 'center',
             gap: 18,
             borderLeft: `8px solid ${latestTeam.color}`,
-            background: `linear-gradient(90deg, ${latestTeam.color}22, var(--surface) 60%)`,
+            background: `color-mix(in srgb, ${latestTeam.color} 10%, var(--surface))`,
           }}
         >
           <TeamLogo team={latestTeam} size={88} />

@@ -6,7 +6,7 @@ import PlayerAvatar from '@/components/PlayerAvatar';
 import TeamLogo from '@/components/TeamLogo';
 import { getAvatars } from '@/lib/roblox';
 import { getGames, getPlayers, getRoster, getSeasonStats, getTeam, getTeams } from '@/data/repo';
-import { fmtAvg, fmtPct, fmtRecord, fmtWinPct } from '@/lib/format';
+import { fmtAvg, fmtOrdinal, fmtPct, fmtRecord, fmtWinPct } from '@/lib/format';
 import { groupByPlayer } from '@/lib/roster';
 import { computeStandings } from '@/lib/standings';
 import { perGame } from '@/lib/stats';
@@ -49,8 +49,8 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
           padding: '24px 20px',
           borderRadius: 'var(--radius)',
           color: '#fff',
-          background: `linear-gradient(120deg, ${team.color} 0%, ${team.color} 45%, var(--brand) 100%)`,
-          boxShadow: 'var(--shadow-hover)',
+          background: team.color,
+          borderBottom: `6px solid ${team.secondaryColor}`,
         }}
       >
         <span style={{ background: 'rgba(255,255,255,0.92)', borderRadius: '50%', padding: 12, display: 'grid' }}>
@@ -58,16 +58,16 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
         </span>
         <div>
           <span className="eyebrow" style={{ color: 'rgba(255,255,255,0.8)' }}>
-            · Season {season.number}
+            Season {season.number}
           </span>
           <h1 style={{ margin: '4px 0' }}>{team.name}</h1>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700 }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem' }}>
             {fmtRecord(row.wins, row.losses)}
           </span>{' '}
           <span style={{ opacity: 0.85 }}>
-            ({fmtWinPct(row.pct)}) · #{row.rank} in ·{' '}
+            ({fmtWinPct(row.pct)}), {fmtOrdinal(row.rank)} in the{' '}
             <Link href={`/standings`} style={{ color: '#fff', textDecoration: 'underline' }}>
-              Standings
+              standings
             </Link>
           </span>
         </div>

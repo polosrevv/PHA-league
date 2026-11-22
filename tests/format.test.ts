@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtAvg, fmtPct, fmtPlusMinus, fmtRecord, fmtWinPct } from '@/lib/format';
+import { fmtAvg, fmtOrdinal, fmtPct, fmtPlusMinus, fmtRecord, fmtWinPct } from '@/lib/format';
 
 describe('format', () => {
   it('fmtPct shows one decimal or a dash', () => {
@@ -23,5 +23,11 @@ describe('format', () => {
   it('fmtRecord and fmtAvg', () => {
     expect(fmtRecord(7, 3)).toBe('7-3');
     expect(fmtAvg(13)).toBe('13.0');
+  });
+
+  it('fmtOrdinal writes places like 1st, 2nd, 3rd, 11th, 22nd', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(fmtOrdinal)).toEqual([
+      '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th',
+    ]);
   });
 });

@@ -42,12 +42,12 @@ export default async function BoxScorePage(props: PageProps<'/games/[gameId]'>) 
   return (
     <>
       <p className="muted" style={{ marginTop: 0 }}>
-        <Link href={`/schedule#week-${game.week}`}>← Week {game.week} schedule</Link>
+        <Link href={`/schedule#week-${game.week}`}>Back to the week {game.week} schedule</Link>
       </p>
 
       <div
         className={`${styles.scoreboard} reveal`}
-        style={{ background: `linear-gradient(110deg, ${away.color} 0%, var(--brand) 50%, ${home.color} 100%)` }}
+        style={{ '--away': away.color, '--away-2': away.secondaryColor, '--home': home.color, '--home-2': home.secondaryColor } as React.CSSProperties}
       >
         {side(away, game.awayScore, !homeWon)}
         <div className={styles.middle}>
@@ -72,8 +72,8 @@ export default async function BoxScorePage(props: PageProps<'/games/[gameId]'>) 
                 </span>
                 <h2 style={{ margin: '2px 0', textTransform: 'none' }}>{potg.username}</h2>
                 <span className="muted">
-                  {points(potgLine.stats)} PTS · {rebounds(potgLine.stats)} REB · {potgLine.stats.Assists} AST ·{' '}
-                  {fgMade(potgLine.stats)}-{fgAttempted(potgLine.stats)} FG
+                  {points(potgLine.stats)} points, {rebounds(potgLine.stats)} rebounds, {potgLine.stats.Assists} assists,{' '}
+                  {fgMade(potgLine.stats)} of {fgAttempted(potgLine.stats)} shooting
                 </span>
               </div>
             </Link>

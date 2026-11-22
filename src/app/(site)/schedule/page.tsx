@@ -20,7 +20,7 @@ export default async function SchedulePage(props: PageProps<'/schedule'>) {
       </div>
       {season.status === 'regular' && (
         <p>
-          <a href={`#week-${season.currentWeek}`}>Jump to this week (Week {season.currentWeek}) ↓</a>
+          <a href={`#week-${season.currentWeek}`}>Jump to this week (week {season.currentWeek})</a>
         </p>
       )}
       {weeks.map((week) => (

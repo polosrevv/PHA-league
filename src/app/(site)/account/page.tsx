@@ -64,7 +64,6 @@ export default async function AccountPage(props: PageProps<'/account'>) {
         <span className={styles.badge}>
           <Icon name="player" size={34} />
         </span>
-        <span className="eyebrow">For players</span>
         <h1 className={styles.name}>Link your Roblox account</h1>
         <p className="muted">
           Linking proves which player page is yours, so it gets a verified badge. You sign in on Roblox&apos;s own
@@ -77,7 +76,7 @@ export default async function AccountPage(props: PageProps<'/account'>) {
         </ol>
         {ready ? (
           <a href="/auth/roblox" className={styles.primary}>
-            Link with Roblox <Icon name="arrow" size={18} />
+            Link with Roblox
           </a>
         ) : (
           <p className={styles.note}>

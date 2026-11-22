@@ -4,14 +4,6 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
 }
 
-/* Cards pop in one after another. */
-.grid > * { animation: fade-up 0.45s var(--ease) both; }
-.grid > *:nth-child(2) { animation-delay: 0.04s; }
-.grid > *:nth-child(3) { animation-delay: 0.08s; }
-.grid > *:nth-child(4) { animation-delay: 0.12s; }
-.grid > *:nth-child(5) { animation-delay: 0.16s; }
-.grid > *:nth-child(n + 6) { animation-delay: 0.2s; }
-
 /* On phones, the "scroll" version becomes a swipeable row of cards. */
 @media (max-width: 640px) {
   .scroll {

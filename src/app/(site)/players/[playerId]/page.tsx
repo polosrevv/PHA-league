@@ -51,7 +51,7 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
     <>
       <div
         className={`${styles.hero} reveal`}
-        style={{ background: `linear-gradient(120deg, ${team?.color ?? 'var(--brand)'} 0%, var(--brand) 75%)` }}
+        style={{ background: team?.color ?? 'var(--brand)', borderBottom: `6px solid ${team?.secondaryColor ?? 'var(--gold)'}` }}
       >
         <div className={styles.avatarWrap}>
           {avatar ? (
@@ -74,7 +74,7 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
             {player.username}
             {verified && (
               <span className={styles.verified} title="Roblox account linked">
-                <Icon name="star" size={14} /> Verified · You
+                <Icon name="star" size={14} /> Verified, this is you
               </span>
             )}
           </h1>
@@ -133,8 +133,8 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
           </table>
         </div>
         <p className="muted">
-          Career totals: {points(careerTotals)} PTS · {rebounds(careerTotals)} REB · {careerTotals.Assists} AST ·{' '}
-          {careerTotals.Steals} STL · {careerTotals.Blocks} BLK
+          Career totals: {points(careerTotals)} points, {rebounds(careerTotals)} rebounds, {careerTotals.Assists}{' '}
+          assists, {careerTotals.Steals} steals and {careerTotals.Blocks} blocks.
         </p>
       </section>
 

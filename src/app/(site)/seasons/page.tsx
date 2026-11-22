@@ -85,7 +85,7 @@ export default async function SeasonsPage() {
               </div>
             </div>
             <p>
-              <Link href={`/standings?season=${season.number}`}>Full standings →</Link>
+              <Link href={`/standings?season=${season.number}`}>Full standings</Link>
             </p>
           </section>
         );

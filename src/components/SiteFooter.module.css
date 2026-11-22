@@ -15,8 +15,8 @@
 .brandCol p { margin: 12px 0 0; font-size: 0.9rem; max-width: 260px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: #fff; }
 .brand:hover { text-decoration: none; }
-.brand strong { display: block; font-family: var(--font-display); font-size: 1.5rem; line-height: 1; letter-spacing: 0.06em; }
-.brand small { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #cdbbdc; }
+.brand strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1; }
+.brand small { display: block; font-size: 0.85rem; color: #cdbbdc; }
 .logo { border-radius: 50%; transition: transform 0.4s var(--ease); }
 .brand:hover .logo { transform: rotate(-10deg); }
 
@@ -24,9 +24,8 @@
 .col h3 {
   margin: 0 0 4px;
   color: var(--gold);
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 .col a {
   width: fit-content;

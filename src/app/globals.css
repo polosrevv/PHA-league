@@ -1,50 +1,49 @@
 /* =====================================================================
-   PHA site styles — "clean sports app": light by default, dark when the
-   device is set to dark. Purple and gold come from the league logo.
+   PHA site styles.
+   Idea: the league's home court. The only loud thing is the hardwood floor
+   on the home page; everything else reads like a quiet TV broadcast:
+   flat strips, team-color edges, tight numbers.
    ===================================================================== */
 
 :root {
-  /* Brand (sampled from the logo so the header and logo match exactly) */
-  --brand: #2b003e;
-  --brand-2: #4a1068;
-  --gold: #fdb927;
-  --red: #d7263d;
+  /* From the logo and the floor */
+  --brand: #2b003e; /* arena purple (the logo's background) */
+  --brand-2: #4b1468; /* purple paint in the lanes */
+  --gold: #fdb927; /* jersey gold */
+  --red: #c8102e; /* rim red */
+  --maple: #d49a5c; /* hardwood */
 
   /* Light theme */
-  --bg: #f3f2f6;
+  --bg: #f4f3f7;
   --surface: #ffffff;
-  --surface-2: #f7f6fa;
-  --text: #15111b;
-  --muted: #625a70;
-  --line: #e6e2ec;
-  --link: #5b1a85;
-  --win: #11823b;
-  --loss: #c22d24;
-  --shadow: 0 1px 2px rgba(20, 10, 30, 0.06), 0 6px 18px rgba(20, 10, 30, 0.06);
-  --shadow-hover: 0 2px 4px rgba(20, 10, 30, 0.08), 0 12px 28px rgba(20, 10, 30, 0.12);
+  --surface-2: #efedf3;
+  --text: #1a1022;
+  --muted: #5d5469;
+  --line: #dedae5;
+  --link: #4b1468;
+  --win: #0f7a3a;
+  --loss: #b3261e;
 
-  --radius: 14px;
-  --radius-sm: 10px;
+  --radius: 8px;
+  --radius-lg: 14px;
   --gutter: 16px;
   --max: 1160px;
-  --font: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: var(--font-barlow), var(--font);
+  --font: var(--font-archivo), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-graduate), Georgia, serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e0a13;
-    --surface: #18131f;
-    --surface-2: #1f1928;
-    --text: #f2eef7;
-    --muted: #a59cb4;
-    --line: #2c2438;
-    --link: #d4b6ff;
-    --win: #5fd38d;
+    --bg: #120a18;
+    --surface: #1b1222;
+    --surface-2: #24192d;
+    --text: #f3eef7;
+    --muted: #a99db7;
+    --line: #34273f;
+    --link: #e0c3ff;
+    --win: #63d394;
     --loss: #ff8a80;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -56,52 +55,61 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.55;
   overflow-x: hidden;
 }
 img { max-width: 100%; }
 a { color: var(--link); text-decoration: none; }
-a:hover { text-decoration: underline; }
-h1, h2, h3 { line-height: 1.15; margin: 0 0 12px; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.01em; }
-h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); text-transform: uppercase; }
-h2 { font-size: 1.35rem; text-transform: uppercase; }
-h3 { font-size: 1.05rem; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Type scale: 1.25 ratio. Graduate (jersey lettering) for page and section titles only. */
+h1, h2 { font-family: var(--font-display); font-weight: 400; line-height: 1.1; margin: 0 0 12px; letter-spacing: 0.01em; }
+h1 { font-size: clamp(1.9rem, 4.6vw, 2.75rem); }
+h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); }
+h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.25; margin: 0 0 8px; }
 
 /* ---------- layout helpers ---------- */
-.container { max-width: var(--max); margin: 0 auto; padding: 24px var(--gutter) 56px; }
-.page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+.container { max-width: var(--max); margin: 0 auto; padding: 28px var(--gutter) 64px; }
+.page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
 .page-head h1 { margin: 0; }
-.eyebrow { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+/* A small line of context (e.g. "Week 6"). Sentence case, not a shouty label. */
+.eyebrow { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .muted { color: var(--muted); }
-.section { margin-top: 32px; }
+.section { margin-top: 36px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head h2 { margin: 0; }
-.grid-2 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.grid-2 { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+
+/* Flat panels. No floating shadows; a hairline border is enough. */
 .card {
   display: block;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: var(--shadow);
   color: var(--text);
 }
-a.card { transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
-a.card:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+a.card { transition: border-color 0.15s; }
+a.card:hover { text-decoration: none; border-color: var(--brand-2); }
+
 .win { color: var(--win); font-weight: 700; }
 .loss { color: var(--loss); font-weight: 700; }
 .empty { padding: 36px 16px; text-align: center; color: var(--muted); }
 .list { margin: 0; padding: 0; list-style: none; }
 .list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .list li:last-child { border-bottom: 0; }
-.pill-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
-.pill-tabs a { padding: 6px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+
+/* Tabs: an underline marks the current one, like broadcast lower-third tabs. */
+.pill-tabs { display: inline-flex; gap: 20px; border-bottom: 1px solid var(--line); }
+.pill-tabs a { padding: 6px 0 8px; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .pill-tabs a:hover { text-decoration: none; color: var(--text); }
-.pill-tabs a[aria-current='page'] { background: var(--brand); color: #fff; }
+.pill-tabs a[aria-current='page'] { color: var(--text); border-bottom-color: var(--gold); }
+
 .select {
   font: inherit;
   padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
@@ -120,25 +128,23 @@ a.card:hover { text-decoration: none; transform: translateY(-2px); box-shadow: v
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   -webkit-overflow-scrolling: touch;
 }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-th, td { padding: 10px 12px; text-align: right; white-space: nowrap; }
+/* Narrow Archivo keeps lots of stat columns readable without scrolling. */
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-stretch: 82%; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
 th:first-child, td:first-child, th.left, td.left { text-align: left; }
 th {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   background: var(--surface-2);
   border-bottom: 1px solid var(--line);
 }
-tbody tr { border-bottom: 1px solid var(--line); transition: background 0.15s; }
+tbody tr { border-bottom: 1px solid var(--line); }
 tbody tr:last-child { border-bottom: 0; }
 tbody tr:hover { background: var(--surface-2); }
-tfoot td { font-weight: 700; border-top: 2px solid var(--line); background: var(--surface-2); }
+tfoot td { font-weight: 700; border-top: 2px solid var(--text); background: var(--surface-2); }
 /* Keep the first column (player/team name) visible while a wide table scrolls sideways on phones. */
 .sticky-first th:first-child, .sticky-first td:first-child {
   position: sticky;
@@ -147,46 +153,22 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); background: var(
   background: var(--surface);
   box-shadow: 1px 0 0 var(--line);
 }
-.sticky-first th:first-child { background: var(--surface-2); }
-.sticky-first tfoot td:first-child { background: var(--surface-2); }
-.cell-team { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.sticky-first tbody tr:hover td:first-child { background: var(--surface-2); }
+.sticky-first th:first-child, .sticky-first tfoot td:first-child { background: var(--surface-2); }
+.cell-team { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-stretch: 100%; }
 
-/* ---------- motion ---------- */
+/* ---------- motion ----------
+   Only one orchestrated moment (the court on the home page). These keyframes
+   are used by things a person opens, like the phone menu. */
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-.reveal { animation: fade-up 0.6s var(--ease) both; }
-
-/* Every league page fades up when you navigate to it (see app/[league]/template.tsx). */
-.page-enter { animation: fade-up 0.45s var(--ease) both; }
-
-/* Table rows slide in one after another. */
-@keyframes row-in {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: none; }
-}
-.table-wrap tbody tr { animation: row-in 0.4s var(--ease) both; }
-.table-wrap tbody tr:nth-child(2) { animation-delay: 0.03s; }
-.table-wrap tbody tr:nth-child(3) { animation-delay: 0.06s; }
-.table-wrap tbody tr:nth-child(4) { animation-delay: 0.09s; }
-.table-wrap tbody tr:nth-child(5) { animation-delay: 0.12s; }
-.table-wrap tbody tr:nth-child(6) { animation-delay: 0.15s; }
-.table-wrap tbody tr:nth-child(7) { animation-delay: 0.18s; }
-.table-wrap tbody tr:nth-child(8) { animation-delay: 0.21s; }
-.table-wrap tbody tr:nth-child(9) { animation-delay: 0.24s; }
-.table-wrap tbody tr:nth-child(n + 10) { animation-delay: 0.27s; }
-
-/* Small logos and avatars grow slightly when their row or card is hovered. */
-.cell-team img, .cell-team > span:first-child { transition: transform 0.25s var(--ease); }
-tr:hover .cell-team img, a:hover .cell-team img { transform: scale(1.12); }
+/* Kept as harmless no-ops so older markup doesn't need touching. */
+.reveal, .page-enter { animation: none; }
 
 /* Keyboard focus is always easy to see. */
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
-.reveal-1 { animation-delay: 0.08s; }
-.reveal-2 { animation-delay: 0.16s; }
-.reveal-3 { animation-delay: 0.24s; }
-.reveal-4 { animation-delay: 0.32s; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -194,7 +176,6 @@ tr:hover .cell-team img, a:hover .cell-team img { transform: scale(1.12); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 560px) {
-  .container { padding-top: 18px; }
-  th, td { padding: 9px 10px; }
-  table { font-size: 0.88rem; }
+  .container { padding-top: 20px; }
+  th, td { padding: 8px 10px; }
 }

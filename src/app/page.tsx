@@ -1,11 +1,10 @@
-// The home page: an animated intro, this week in the league, and links to everything.
+// The home page: the PHA home floor, this week in the league, and a way into everything.
 import Image from 'next/image';
 import Link from 'next/link';
 import { LEAGUE, PLAYOFF_TEAMS } from '@/config/league';
 import AccountButton from '@/components/AccountButton';
-import CourtLines from '@/components/CourtLines';
 import GameGrid from '@/components/GameGrid';
-import Icon, { type IconName } from '@/components/Icon';
+import HardwoodCourt from '@/components/HardwoodCourt';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import SiteFooter from '@/components/SiteFooter';
 import StandingsTable from '@/components/StandingsTable';
@@ -24,24 +23,19 @@ import styles from './page.module.css';
 // Leaders need a few games so one hot night doesn't top the list.
 const MIN_GAMES_FOR_LEADERS = 3;
 
-// Every section of the site, linked near the bottom of the page.
-const SECTIONS: { icon: IconName; title: string; text: string; href: string }[] = [
-  { icon: 'standings', title: 'Standings', text: 'Records, games back and the playoff line.', href: '/standings' },
-  { icon: 'calendar', title: 'Schedule & scores', text: 'Every week of games and every final.', href: '/schedule' },
-  { icon: 'player', title: 'Player stats', text: 'Sortable averages for every player.', href: '/players' },
-  { icon: 'teams', title: 'Teams', text: 'Rosters, results and team stats.', href: '/teams' },
-  { icon: 'bracket', title: 'Playoffs', text: `The top ${PLAYOFF_TEAMS} chase the title.`, href: '/playoffs' },
-  { icon: 'swap', title: 'Transactions', text: 'Signings, releases and trades.', href: '/transactions' },
-  { icon: 'trophy', title: 'Team of the Week', text: 'The best team each week.', href: '/totw' },
-  { icon: 'history', title: 'Past seasons', text: 'Champions, final standings and leaders.', href: '/seasons' },
+// Every part of the site, listed near the bottom of the page.
+const DIRECTORY = [
+  { href: '/standings', title: 'Standings', text: 'Records, games back and who is above the playoff line.' },
+  { href: '/schedule', title: 'Schedule and scores', text: 'Every week of games, every final, every box score.' },
+  { href: '/players', title: 'Player stats', text: 'Averages for every player, sortable by any stat.' },
+  { href: '/teams', title: 'Teams', text: 'Rosters, results and team stats for all 30 teams.' },
+  { href: '/playoffs', title: 'Playoffs', text: `The bracket for the top ${PLAYOFF_TEAMS} teams.` },
+  { href: '/transactions', title: 'Transactions', text: 'Signings, releases and trades, newest first.' },
+  { href: '/totw', title: 'Team of the Week', text: 'The pick for every week this season.' },
+  { href: '/seasons', title: 'Past seasons', text: 'Champions, final standings and stat leaders.' },
 ];
 
-const SEASON_STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'calendar', title: 'Weekly games', text: 'Every team plays on a set weekly schedule.' },
-  { icon: 'standings', title: 'Stats go up', text: 'Box scores from every game feed the standings and player stats.' },
-  { icon: 'bracket', title: `Top ${PLAYOFF_TEAMS} make it`, text: `The top ${PLAYOFF_TEAMS} teams are seeded straight from the standings.` },
-  { icon: 'trophy', title: 'Champion', text: 'One team takes the title at the end of the playoffs.' },
-];
+const PLAYOFF_ROUNDS = ['Quarterfinals', 'Semifinals', 'Final'];
 
 export default async function Home() {
   const season = await getSeason();
@@ -55,7 +49,8 @@ export default async function Home() {
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerById = new Map(players.map((p) => [p.id, p]));
   const standings = computeStandings(teams, games);
-  const leader = standings[0] && teamById.get(standings[0].teamId);
+  const first = standings[0];
+  const leader = first && teamById.get(first.teamId);
 
   const thisWeek = season ? games.filter((g) => g.week === season.currentWeek) : [];
   const lastWeek = season ? games.filter((g) => g.week === season.currentWeek - 1) : [];
@@ -69,20 +64,20 @@ export default async function Home() {
   const averages = [...groupByPlayer(stats).entries()]
     .map(([playerId, lines]) => ({ playerId, avg: perGame(lines) }))
     .filter((a) => a.avg.gp >= MIN_GAMES_FOR_LEADERS);
-  const leaderBoards = (['ppg', 'rpg', 'apg'] as const).map((key) => ({
+  const boards = (['ppg', 'rpg', 'apg'] as const).map((key) => ({
     key,
-    label: { ppg: 'Points', rpg: 'Rebounds', apg: 'Assists' }[key],
+    label: { ppg: 'Points per game', rpg: 'Rebounds per game', apg: 'Assists per game' }[key],
     top: [...averages].sort((a, b) => b.avg[key] - a.avg[key]).slice(0, 3),
   }));
-  const avatars = await getAvatars(leaderBoards.flatMap((b) => b.top.map((t) => playerById.get(t.playerId)!.robloxUserId)));
+  const avatars = await getAvatars(boards.flatMap((b) => b.top.map((t) => playerById.get(t.playerId)!.robloxUserId)));
 
   return (
     <div className={styles.page}>
-      {/* ---------- hero ---------- */}
-      <section className={styles.hero}>
+      {/* ---------- the home floor ---------- */}
+      <header className={styles.hero}>
         <nav className={styles.topbar} aria-label="Main">
-          <Link href="/" className={styles.topBrand}>
-            <Image src="/logo.png" alt="" width={34} height={34} className={styles.roundLogo} />
+          <Link href="/" className={styles.brand}>
+            <Image src="/logo.png" alt="" width={36} height={36} className={styles.roundLogo} />
             {LEAGUE.shortName}
           </Link>
           <div className={styles.topLinks}>
@@ -92,61 +87,57 @@ export default async function Home() {
             <AccountButton />
           </div>
         </nav>
-        <CourtLines className={`${styles.court} ${styles.courtWide}`} />
-        <CourtLines className={`${styles.court} ${styles.courtTall}`} vertical />
-        <div className={styles.glow} aria-hidden />
 
-        <div className={styles.heroInner}>
-          <Image src="/logo.png" alt={`${LEAGUE.fullName} logo`} width={148} height={148} priority className={styles.logo} />
-          <p className={styles.kicker}>Practical · Roblox</p>
-          <h1 className={styles.title}>{LEAGUE.fullName}</h1>
-          <span className={styles.underline} aria-hidden />
-          <p className={styles.tagline}>Standings, box scores, player stats and playoffs for every PHA game.</p>
+        <div className={styles.heroText}>
+          <div>
+            <h1 className={styles.title}>{LEAGUE.fullName}</h1>
+            <p className={styles.tagline}>
+              The league for Practical on Roblox. Standings, box scores and player stats from every game.
+            </p>
+            <div className={styles.heroButtons}>
+              <Link href="/standings" className={styles.goldButton}>
+                See the standings
+              </Link>
+              <Link href="/schedule" className={styles.lineButton}>
+                This week&apos;s games
+              </Link>
+            </div>
+          </div>
 
           {season && (
-            <div className={styles.heroStats}>
+            <dl className={styles.facts}>
               <div>
-                <small>Season {season.number}</small>
-                <strong>
-                  Week {season.currentWeek}
-                  <span> of {season.totalWeeks}</span>
-                </strong>
+                <dt>Season {season.number}</dt>
+                <dd>
+                  Week {season.currentWeek} of {season.totalWeeks}
+                </dd>
               </div>
-              {leader && standings[0] && (
-                <Link href={`/teams/${leader.id}`} className={styles.heroLeader}>
-                  <TeamLogo team={leader} size={40} />
-                  <span>
-                    <small>1st place</small>
-                    <strong>
-                      {leader.shortName} <span>{fmtRecord(standings[0].wins, standings[0].losses)}</span>
-                    </strong>
-                  </span>
-                </Link>
+              {leader && first && (
+                <div>
+                  <dt>In first</dt>
+                  <dd>
+                    <Link href={`/teams/${leader.id}`} className={styles.factTeam}>
+                      <TeamLogo team={leader} size={30} />
+                      {leader.shortName}, {fmtRecord(first.wins, first.losses)}
+                    </Link>
+                  </dd>
+                </div>
               )}
-            </div>
+            </dl>
           )}
-
-          <div className={styles.heroButtons}>
-            <Link href="/standings" className={styles.ctaButton}>
-              View standings <Icon name="arrow" size={18} />
-            </Link>
-            <Link href="/schedule" className={styles.ghostButton}>
-              Schedule &amp; scores
-            </Link>
-          </div>
         </div>
 
-        <a href="#latest" className={styles.scrollHint} aria-label="Scroll down">
-          <span />
-        </a>
-      </section>
+        <div className={styles.floorWrap}>
+          <HardwoodCourt className={styles.floor} />
+        </div>
+      </header>
 
       {/* ---------- score ticker ---------- */}
       {finals.length > 0 && (
-        <section id="latest" className={styles.tickerWrap} aria-label="Latest scores">
-          <span className={styles.tickerLabel}>Latest</span>
+        <section className={styles.tickerWrap} aria-label="Latest scores">
+          <span className={styles.tickerLabel}>Finals</span>
           <div className={styles.tickerViewport}>
-            {/* The list is repeated twice so the scroll loops without a gap. */}
+            {/* Repeated twice so the scroll loops without a gap. */}
             <div className={styles.ticker}>
               {[0, 1].map((copy) =>
                 finals.map((game) => {
@@ -161,14 +152,12 @@ export default async function Home() {
                       aria-hidden={copy === 1}
                       tabIndex={copy === 1 ? -1 : undefined}
                     >
-                      <span className={styles.tickerLeague}>Wk {game.week}</span>
                       <TeamLogo team={away} size={20} />
                       <span className={homeWon ? styles.dim : undefined}>
                         {away.abbrev} {game.awayScore}
                       </span>
-                      <span className={styles.dim}>–</span>
                       <span className={homeWon ? undefined : styles.dim}>
-                        {game.homeScore} {home.abbrev}
+                        {home.abbrev} {game.homeScore}
                       </span>
                       <TeamLogo team={home} size={20} />
                     </Link>
@@ -180,182 +169,168 @@ export default async function Home() {
         </section>
       )}
 
-      {/* ---------- this week ---------- */}
-      {season && (
-        <section className={styles.block}>
-          <div className={styles.rowHead}>
-            <div>
-              <span className="eyebrow">Week {season.currentWeek}</span>
-              <h2>This week&apos;s games</h2>
+      <main className={styles.main}>
+        {/* ---------- this week ---------- */}
+        {season && (
+          <section className={styles.section}>
+            <div className={styles.head}>
+              <h2>Week {season.currentWeek}</h2>
+              <Link href="/schedule">Full schedule</Link>
             </div>
-            <Link href="/schedule">
-              Full schedule <Icon name="arrow" size={14} />
-            </Link>
-          </div>
-          <GameGrid games={thisWeek} teams={teams} scroll />
-
-          {lastWeek.length > 0 && (
-            <>
-              <div className={styles.rowHead} style={{ marginTop: 36 }}>
-                <div>
-                  <span className="eyebrow">Week {season.currentWeek - 1}</span>
-                  <h2>Last week&apos;s results</h2>
+            <GameGrid games={thisWeek} teams={teams} scroll />
+            {lastWeek.length > 0 && (
+              <>
+                <div className={styles.head} style={{ marginTop: 40 }}>
+                  <h2>Week {season.currentWeek - 1} finals</h2>
                 </div>
-              </div>
-              <GameGrid games={lastWeek} teams={teams} scroll />
-            </>
-          )}
-        </section>
-      )}
+                <GameGrid games={lastWeek} teams={teams} scroll />
+              </>
+            )}
+          </section>
+        )}
 
-      {/* ---------- leaders ---------- */}
-      <section className={`${styles.block} ${styles.blockTinted}`}>
-        <div className={styles.blockInner}>
-          <div className={styles.blockHead}>
-            <span className="eyebrow">Per game</span>
+        {/* ---------- where the season is ---------- */}
+        {season && (
+          <section className={styles.section}>
+            <div className={styles.head}>
+              <h2>The season so far</h2>
+            </div>
+            <ol className={styles.timeline} aria-label="Season timeline">
+              {Array.from({ length: season.totalWeeks }, (_, i) => i + 1).map((week) => {
+                const state = week < season.currentWeek ? 'done' : week === season.currentWeek ? 'now' : 'next';
+                return (
+                  <li key={week} className={styles[state]} aria-current={state === 'now' ? 'step' : undefined}>
+                    <span className={styles.tick} />
+                    <span className={styles.tickLabel}>Wk {week}</span>
+                  </li>
+                );
+              })}
+              {PLAYOFF_ROUNDS.map((round) => (
+                <li key={round} className={`${styles.next} ${styles.playoffTick}`}>
+                  <span className={styles.tick} />
+                  <span className={styles.tickLabel}>{round}</span>
+                </li>
+              ))}
+            </ol>
+            <p className={styles.timelineNote}>
+              Ten weeks of regular-season games, one game per team per week. The top {PLAYOFF_TEAMS} teams in the
+              standings go to the playoffs, seeded by record.
+            </p>
+          </section>
+        )}
+
+        {/* ---------- leaders ---------- */}
+        <section className={styles.section}>
+          <div className={styles.head}>
             <h2>League leaders</h2>
+            <Link href="/players">All player stats</Link>
           </div>
-          <div className={styles.threeCol}>
-            {leaderBoards.map((board) => (
+          <div className={styles.boards}>
+            {boards.map((board) => (
               <div key={board.key}>
-                <h3 className={styles.colTitle}>{board.label}</h3>
-                <div className={styles.scorers}>
-                  {board.top.map(({ playerId, avg }, i) => {
+                <h3 className={styles.boardTitle}>{board.label}</h3>
+                <ol className={styles.board}>
+                  {board.top.map(({ playerId, avg }) => {
                     const player = playerById.get(playerId)!;
                     const teamId = currentTeamId(roster, playerId);
                     const team = teamId ? teamById.get(teamId) : undefined;
                     return (
-                      <Link key={playerId} href={`/players/${playerId}`} className={`card ${styles.scorer}`}>
-                        <span className={styles.scorerRank}>{i + 1}</span>
-                        <PlayerAvatar url={avatars.get(player.robloxUserId)} username={player.username} size={46} />
-                        <span className={styles.scorerInfo}>
-                          <strong>{player.username}</strong>
-                          <span className="muted">{team?.name ?? 'Free agent'}</span>
+                      <li key={playerId} style={{ '--team': team?.color ?? 'var(--brand)' } as React.CSSProperties}>
+                        <PlayerAvatar url={avatars.get(player.robloxUserId)} username={player.username} size={44} />
+                        <span className={styles.who}>
+                          <Link href={`/players/${playerId}`}>{player.username}</Link>
+                          <span>{team?.name ?? 'Free agent'}</span>
                         </span>
-                        <span className={styles.scorerPpg}>
-                          {fmtAvg(avg[board.key])}
-                          <small>{board.key.toUpperCase()}</small>
-                        </span>
-                      </Link>
+                        <span className={styles.number}>{fmtAvg(avg[board.key])}</span>
+                      </li>
                     );
                   })}
-                  {board.top.length === 0 && <p className="muted">Not enough games yet.</p>}
-                </div>
+                  {board.top.length === 0 && <li className="muted">Not enough games yet.</li>}
+                </ol>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ---------- standings + team of the week + transactions ---------- */}
-      <section className={styles.block}>
-        <div className={styles.split}>
+        {/* ---------- standings, team of the week, transactions ---------- */}
+        <section className={`${styles.section} ${styles.split}`}>
           <div>
-            <div className={styles.rowHead}>
-              <div>
-                <span className="eyebrow">The race so far</span>
-                <h2>Standings</h2>
-              </div>
-              <Link href="/standings">
-                Full standings <Icon name="arrow" size={14} />
-              </Link>
+            <div className={styles.head}>
+              <h2>Standings</h2>
+              <Link href="/standings">Full standings</Link>
             </div>
             <StandingsTable rows={standings} teams={teams} limit={PLAYOFF_TEAMS + 2} playoffLine={PLAYOFF_TEAMS} compact />
           </div>
 
-          <div className={styles.sideStack}>
+          <div className={styles.side}>
             {totwTeam && latestTotw && (
               <Link
                 href="/totw"
-                className={`card ${styles.totw}`}
-                style={{ background: `linear-gradient(135deg, ${totwTeam.color}26, var(--surface) 60%)` }}
+                className={styles.totw}
+                style={{ '--team': totwTeam.color, '--team-2': totwTeam.secondaryColor } as React.CSSProperties}
               >
-                <span className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Icon name="trophy" size={14} /> Team of the Week · Week {latestTotw.week}
+                <span className={styles.totwLabel}>Team of the Week, week {latestTotw.week}</span>
+                <span className={styles.totwBody}>
+                  <span className={styles.totwLogo}>
+                    <TeamLogo team={totwTeam} size={64} />
+                  </span>
+                  <span>
+                    <strong>{totwTeam.name}</strong>
+                    {totwRow && <span>{fmtRecord(totwRow.wins, totwRow.losses)} this season</span>}
+                  </span>
                 </span>
-                <TeamLogo team={totwTeam} size={84} />
-                <h3>{totwTeam.name}</h3>
-                {totwRow && <span className="muted">{fmtRecord(totwRow.wins, totwRow.losses)} on the season</span>}
               </Link>
             )}
 
-            <div className="card">
-              <div className={styles.rowHead} style={{ marginBottom: 4 }}>
-                <h3 style={{ margin: 0, textTransform: 'uppercase' }}>Transactions</h3>
-                <Link href="/transactions">
-                  All <Icon name="arrow" size={14} />
-                </Link>
+            <div>
+              <div className={styles.head}>
+                <h3 style={{ margin: 0 }}>Latest moves</h3>
+                <Link href="/transactions">All transactions</Link>
               </div>
               {recentMoves.length === 0 && <p className="muted">No transactions yet.</p>}
-              <ul className="list">
+              <ul className={styles.moves}>
                 {recentMoves.map((tx) => (
                   <li key={tx.id}>
-                    <span className="eyebrow">Week {tx.week}</span>
-                    <TransactionText tx={tx} players={playerById} teams={teamById} />
+                    <span className={styles.moveWeek}>Wk {tx.week}</span>
+                    <span>
+                      <TransactionText tx={tx} players={playerById} teams={teamById} />
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ---------- how the season works ---------- */}
-      <section className={styles.block}>
-        <div className={styles.blockHead}>
-          <span className="eyebrow">The format</span>
-          <h2>How the season works</h2>
-        </div>
-        <ol className={styles.steps}>
-          {SEASON_STEPS.map((step, i) => (
-            <li key={step.title} className="card">
-              <span className={styles.stepNumber}>{String(i + 1).padStart(2, '0')}</span>
-              <span className={styles.sectionIcon}>
-                <Icon name={step.icon} size={22} />
-              </span>
-              <h3>{step.title}</h3>
-              <p className="muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ---------- explore every section ---------- */}
-      <section className={styles.block}>
-        <div className={styles.blockHead}>
-          <span className="eyebrow">Explore the league</span>
-          <h2>Everything in one place</h2>
-        </div>
-        <div className={styles.sections}>
-          {SECTIONS.map((s) => (
-            <Link key={s.href} href={s.href} className={`card ${styles.sectionCard}`}>
-              <span className={styles.sectionIcon}>
-                <Icon name={s.icon} size={22} />
-              </span>
-              <h3>{s.title}</h3>
-              <p className="muted">{s.text}</p>
-              <span className={styles.sectionMore}>
-                Open <Icon name="arrow" size={14} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- closing banner ---------- */}
-      <section className={styles.cta}>
-        <CourtLines className={`${styles.court} ${styles.ctaCourt}`} />
-        <div className={styles.ctaInner}>
-          <h2>Are you a PHA player?</h2>
-          <p>Link your Roblox account to verify your player page. You never type your password here.</p>
-          <div className={styles.ctaButtons}>
-            <Link href="/account" className={styles.ctaButton}>
-              Link Roblox <Icon name="arrow" size={18} />
-            </Link>
-            <Link href="/players" className={styles.ghostButton}>
-              Browse players
-            </Link>
+        {/* ---------- directory ---------- */}
+        <section className={styles.section}>
+          <div className={styles.head}>
+            <h2>Find your way around</h2>
           </div>
+          <ul className={styles.directory}>
+            {DIRECTORY.map((d) => (
+              <li key={d.href}>
+                <Link href={d.href}>{d.title}</Link>
+                <span>{d.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+
+      {/* ---------- players: link Roblox ---------- */}
+      <section className={styles.linkBand}>
+        <div className={styles.linkInner}>
+          <div>
+            <h2>Play in the PHA?</h2>
+            <p>
+              Link your Roblox account and your player page gets a verified badge. You sign in on roblox.com; this site
+              never sees your password.
+            </p>
+          </div>
+          <Link href="/account" className={styles.goldButton}>
+            Link your Roblox account
+          </Link>
         </div>
       </section>
 

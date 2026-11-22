@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow_Condensed, Inter } from 'next/font/google';
+import { Archivo, Graduate } from 'next/font/google';
 import { LEAGUE } from '@/config/league';
 import './globals.css';
 
-// Inter for body text, Barlow Condensed for headings and scores (a sporty, scoreboard feel).
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
-const barlow = Barlow_Condensed({ variable: '--font-barlow', subsets: ['latin'], weight: ['600', '700', '800'] });
+// Graduate: varsity jersey lettering, used for headlines and scores.
+// Archivo: everything else. Its narrow width (the "wdth" axis) is used for stat tables.
+const graduate = Graduate({ variable: '--font-graduate', subsets: ['latin'], weight: '400' });
+const archivo = Archivo({ variable: '--font-archivo', subsets: ['latin'], axes: ['wdth'] });
 
 export const metadata: Metadata = {
-  title: { default: `${LEAGUE.shortName} · ${LEAGUE.fullName}`, template: `%s · ${LEAGUE.shortName}` },
+  title: { default: LEAGUE.fullName, template: `%s | ${LEAGUE.shortName}` },
   description: `Stats, standings, rosters and schedule for the ${LEAGUE.fullName}.`,
   icons: { icon: '/logo.png' },
 };
@@ -19,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${inter.variable} ${barlow.variable}`}>
+    <html lang="en" className={`${graduate.variable} ${archivo.variable}`}>
       <body>{children}</body>
     </html>
   );

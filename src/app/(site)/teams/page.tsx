@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import TeamLogo from '@/components/TeamLogo';
 import { getGames, getTeams } from '@/data/repo';
-import { fmtRecord } from '@/lib/format';
+import { fmtOrdinal, fmtRecord } from '@/lib/format';
 import { computeStandings } from '@/lib/standings';
 import { resolveSeason } from '../resolve';
 
@@ -40,7 +40,7 @@ export default async function TeamsPage(props: PageProps<'/teams'>) {
               <span className="eyebrow">{team.name.replace(team.shortName, '').trim() || team.abbrev}</span>
               <h3 style={{ margin: '2px 0 4px', fontSize: '1.25rem' }}>{team.shortName}</h3>
               <span className="muted" style={{ fontSize: '0.9rem' }}>
-                {fmtRecord(row.wins, row.losses)} · #{row.rank}
+                {fmtRecord(row.wins, row.losses)}, {fmtOrdinal(row.rank)}
               </span>
             </Link>
           );
