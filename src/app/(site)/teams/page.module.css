@@ -1,0 +1,60 @@
+.grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 18px;
+  overflow: hidden;
+  color: #fff;
+  border-radius: var(--radius);
+  background: var(--team);
+  transition: transform 0.15s var(--ease);
+}
+/* Jersey trim along the bottom in the team's second color. */
+.tile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--team-2);
+}
+.tile:hover { text-decoration: none; transform: translateY(-2px); }
+.tile:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+}
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.city { font-size: 0.82rem; opacity: 0.88; }
+.name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 1.55rem;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record { display: flex; flex-direction: column; align-items: flex-end; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.record strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.record span { font-size: 0.8rem; opacity: 0.88; }

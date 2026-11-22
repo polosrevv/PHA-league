@@ -1,33 +1,60 @@
+/* Three rounds side by side. Games in each pair are joined by a bracket line ("⊐")
+   that runs to the game they feed in the next round. */
 .bracket {
+  --join: 28px; /* space between rounds, where the lines are drawn */
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  column-gap: var(--join);
 }
-.round {
-  display: flex;
-  flex-direction: column;
-}
-.matchup { transition: border-color 0.15s; }
-.matchup:hover { border-color: var(--brand-2); }
+.round { display: flex; flex-direction: column; }
 .roundName {
-  font-size: 0.8rem;
-  color: var(--muted);
-  margin-bottom: 8px;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 1.15rem;
 }
-/* Spread matchups out so later rounds sit between the games that feed them. */
-.matchups {
+.matchups { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; }
+.pair {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  gap: 12px;
+  gap: 14px;
+}
+/* The ⊐ joining the middle of the two games in a pair, out to the next round. */
+.pair::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: calc(var(--join) / -2);
+  width: calc(var(--join) / 2);
+  border: 2px solid var(--line);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
 }
 .matchup {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  overflow: hidden;
+  transition: border-color 0.15s;
 }
+.matchup:hover { border-color: var(--brand-2); }
+/* The short line coming into a game from the previous round. */
+.fed .matchup::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--join) / -2 - 1px);
+  width: calc(var(--join) / 2);
+  border-top: 2px solid var(--line);
+}
+.final { border: 2px solid var(--gold); }
+
 .slot {
   display: flex;
   align-items: center;
@@ -36,12 +63,11 @@
   font-weight: 600;
   min-width: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  box-shadow: inset 3px 0 0 var(--team, transparent);
 }
-.slot + .slot {
-  border-top: 1px solid var(--line);
-}
+.slot:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.slot:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.slot + .slot { border-top: 1px solid var(--line); }
 .seed {
   width: 1.5ch;
   text-align: right;
@@ -49,19 +75,12 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
 }
-.swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  flex: none;
-}
-.tbd {
-  color: var(--muted);
-  font-style: italic;
-}
+.team { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.record { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.tbd { color: var(--muted); font-weight: 500; }
 
-@media (max-width: 700px) {
-  .bracket {
-    grid-template-columns: 1fr;
-  }
+/* Phones: rounds stack, so the joining lines are hidden. */
+@media (max-width: 760px) {
+  .bracket { grid-template-columns: 1fr; row-gap: 24px; }
+  .pair::after, .fed .matchup::before { display: none; }
 }

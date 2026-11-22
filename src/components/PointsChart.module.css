@@ -1,0 +1,84 @@
+/* Bar color: checked with the dataviz palette validator against each theme's background. */
+.figure {
+  --bar: #7b3aa8;
+  margin: 0;
+  padding: 18px 16px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+@media (prefers-color-scheme: dark) {
+  .figure { --bar: #bf8510; }
+}
+
+.plot { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+.yAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 160px;
+  margin-top: -7px;
+  margin-bottom: -7px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bars sit on a baseline with gridlines at 0, half and the top of the scale. */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 160px;
+  border-bottom: 1px solid var(--muted);
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+}
+.column {
+  position: relative;
+  flex: 1;
+  max-width: 64px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.column:hover { text-decoration: none; }
+.bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+  transition: opacity 0.15s;
+}
+.value {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+/* The best game is always labelled; the others show their number on hover or keyboard focus. */
+.always, .column:hover .value, .column:focus-visible .value { opacity: 1; }
+.bars:hover .bar { opacity: 0.45; }
+.bars .column:hover .bar, .column:focus-visible .bar { opacity: 1; }
+
+.labels { display: flex; gap: 8px; margin-top: 6px; }
+.labels span {
+  flex: 1;
+  max-width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.labels small { font-weight: 800; font-size: 0.7rem; }
+.w { color: var(--win); }
+.l { color: var(--loss); }

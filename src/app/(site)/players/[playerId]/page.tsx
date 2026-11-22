@@ -8,6 +8,7 @@ import { getAvatars } from '@/lib/roblox';
 import { fgAttempted, fgMade, perGame, points, rebounds, sumLines } from '@/lib/stats';
 import Icon from '@/components/Icon';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PointsChart from '@/components/PointsChart';
 import { getCurrentUser } from '@/lib/auth/current';
 import TeamLogo from '@/components/TeamLogo';
 import styles from './page.module.css';
@@ -140,7 +141,27 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
 
       {perSeason.map(({ season, mine, games }) => (
         <section key={season.id} className="section">
-          <h2>Season {season.number} game log</h2>
+          {mine.length > 0 && (
+            <>
+              <h2>Season {season.number} points by game</h2>
+              <PointsChart
+                games={mine.map((line) => {
+                  const game = games.get(line.gameId)!;
+                  const isHome = game.homeTeamId === line.teamId;
+                  const mineScore = isHome ? game.homeScore! : game.awayScore!;
+                  const theirs = isHome ? game.awayScore! : game.homeScore!;
+                  return {
+                    gameId: game.id,
+                    week: game.week,
+                    points: points(line.stats),
+                    won: mineScore > theirs,
+                    opponent: teamById.get(isHome ? game.awayTeamId : game.homeTeamId)?.name ?? 'Unknown',
+                  };
+                })}
+              />
+            </>
+          )}
+          <h2 style={{ marginTop: 32 }}>Season {season.number} game log</h2>
           {mine.length === 0 ? (
             <p className="empty card">No games yet.</p>
           ) : (
