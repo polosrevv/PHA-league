@@ -1,0 +1,141 @@
+'use server';
+// Everything the admin dashboard can do. Each action checks the caller is an admin first,
+// re-checks the input on the server (never trusting the browser), saves, then refreshes the site.
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import {
+  advanceWeek, applyGameResult, recordForfeit, releasePlayer, resetGame, setTeamOfTheWeek, signPlayer, tradePlayer,
+} from '@/data/mutations';
+import { readDB, updateDB } from '@/data/store';
+import { requireAdmin } from '@/lib/auth/current';
+import { parseExport } from '@/lib/exportParser';
+import { prepareGameResult, type PreparedResult } from '@/lib/gameEntry';
+import { lookupRobloxUser } from '@/lib/roblox';
+import { points } from '@/lib/stats';
+
+// What the "check the export" step sends back to the form.
+export type PreviewState =
+  | { step: 'paste'; errors?: string[] }
+  | {
+      step: 'preview';
+      exportText: string;
+      swapSides: boolean;
+      homeScore: number;
+      awayScore: number;
+      suggestedPotg: string;
+      lines: { playerId: string; username: string; teamId: string; points: number }[];
+    };
+
+function text(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+// Parses the pasted export and checks it against the game and rosters. Shared by preview and save.
+function check(gameId: string, exportText: string, swapSides: boolean): PreparedResult {
+  const parsed = parseExport(exportText);
+  if (!parsed.ok) return { ok: false, errors: parsed.errors };
+  const db = readDB();
+  const game = db.games.find((g) => g.id === gameId);
+  if (!game) return { ok: false, errors: ['That game does not exist.'] };
+  return prepareGameResult({ game, parsed: parsed.data, swapSides, teams: db.teams, players: db.players, roster: db.roster });
+}
+
+export async function previewGame(_prev: PreviewState, form: FormData): Promise<PreviewState> {
+  await requireAdmin();
+  const gameId = text(form, 'gameId');
+  const exportText = text(form, 'exportText');
+  const swapSides = form.get('swapSides') === 'on';
+  if (!exportText) return { step: 'paste', errors: ["Paste the export from Practical's \"Export stats\" button first."] };
+
+  const result = check(gameId, exportText, swapSides);
+  if (!result.ok) return { step: 'paste', errors: result.errors };
+  const players = new Map(readDB().players.map((p) => [p.id, p.username]));
+  return {
+    step: 'preview',
+    exportText,
+    swapSides,
+    homeScore: result.homeScore,
+    awayScore: result.awayScore,
+    suggestedPotg: result.suggestedPotg,
+    lines: result.lines.map((l) => ({ playerId: l.playerId, username: players.get(l.playerId) ?? '?', teamId: l.teamId, points: points(l.stats) })),
+  };
+}
+
+export async function saveGame(form: FormData) {
+  await requireAdmin();
+  const gameId = text(form, 'gameId');
+  const result = check(gameId, text(form, 'exportText'), form.get('swapSides') === 'on');
+  if (!result.ok) throw new Error(result.errors.join(' '));
+  const potg = text(form, 'potgPlayerId');
+  if (!result.lines.some((l) => l.playerId === potg)) throw new Error('Player of the game must be someone who played.');
+
+  updateDB((db) => applyGameResult(db, gameId, { ...result, potgPlayerId: potg }));
+  revalidatePath('/', 'layout');
+  redirect(`/admin?saved=${gameId}`);
+}
+
+export async function forfeitGame(form: FormData) {
+  await requireAdmin();
+  updateDB((db) => recordForfeit(db, text(form, 'gameId'), text(form, 'forfeitTeamId')));
+  revalidatePath('/', 'layout');
+  redirect('/admin');
+}
+
+export async function clearGame(form: FormData) {
+  await requireAdmin();
+  updateDB((db) => resetGame(db, text(form, 'gameId')));
+  revalidatePath('/', 'layout');
+  redirect(`/admin/games/${text(form, 'gameId')}`);
+}
+
+export type MessageState = { ok?: string; error?: string };
+
+export async function signPlayerAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const username = text(form, 'username');
+  const teamId = text(form, 'teamId');
+  if (!username || !teamId) return { error: 'Enter a Roblox username and pick a team.' };
+
+  const found = await lookupRobloxUser(username);
+  if (!found) return { error: `No Roblox account is called "${username}". Check the spelling.` };
+  try {
+    updateDB((db) => {
+      const week = db.seasons[db.seasons.length - 1].currentWeek;
+      signPlayer(db, { ...found, teamId, week });
+    });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: `Signed ${found.username}.` };
+}
+
+export async function releasePlayerAction(form: FormData) {
+  await requireAdmin();
+  updateDB((db) => releasePlayer(db, text(form, 'playerId'), db.seasons[db.seasons.length - 1].currentWeek));
+  revalidatePath('/', 'layout');
+}
+
+export async function tradePlayerAction(form: FormData) {
+  await requireAdmin();
+  const toTeamId = text(form, 'toTeamId');
+  if (!toTeamId) return;
+  updateDB((db) => tradePlayer(db, text(form, 'playerId'), toTeamId, db.seasons[db.seasons.length - 1].currentWeek));
+  revalidatePath('/', 'layout');
+}
+
+export async function setTotwAction(form: FormData) {
+  await requireAdmin();
+  const week = Number(text(form, 'week'));
+  const teamId = text(form, 'teamId');
+  if (!Number.isInteger(week) || !teamId) return;
+  updateDB((db) => setTeamOfTheWeek(db, week, teamId));
+  revalidatePath('/', 'layout');
+}
+
+export async function advanceWeekAction() {
+  await requireAdmin();
+  updateDB((db) => advanceWeek(db));
+  revalidatePath('/', 'layout');
+}

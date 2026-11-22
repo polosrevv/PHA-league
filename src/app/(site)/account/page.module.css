@@ -47,3 +47,4 @@
 .success, .error { padding: 12px 16px; border-radius: var(--radius); font-weight: 600; text-align: center; }
 .success { background: color-mix(in srgb, var(--win) 14%, transparent); color: var(--win); }
 .error { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+.devLogin { margin-top: 6px; }

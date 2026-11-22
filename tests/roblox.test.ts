@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, parseThumbnails } from '@/lib/roblox';
+import { chunk, parseThumbnails, parseUsernameLookup } from '@/lib/roblox';
 
 describe('roblox thumbnails', () => {
   it('maps user ids to image urls for completed thumbnails only', () => {
@@ -23,5 +23,18 @@ describe('roblox thumbnails', () => {
   it('splits ids into batches of at most 100', () => {
     const ids = Array.from({ length: 250 }, (_, i) => i);
     expect(chunk(ids, 100).map((c) => c.length)).toEqual([100, 100, 50]);
+  });
+});
+
+describe('roblox username lookup', () => {
+  it('reads the user id and exact username from the lookup response', () => {
+    expect(
+      parseUsernameLookup({ data: [{ requestedUsername: 'BUILDERMAN', id: 156, name: 'builderman', displayName: 'Builderman' }] }),
+    ).toEqual({ robloxUserId: 156, username: 'builderman' });
+  });
+
+  it('returns null when the username does not exist', () => {
+    expect(parseUsernameLookup({ data: [] })).toBeNull();
+    expect(parseUsernameLookup(null)).toBeNull();
   });
 });

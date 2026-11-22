@@ -1,0 +1,67 @@
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.subnav a {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+.subnav a:hover { text-decoration: none; border-color: var(--brand-2); }
+
+.notice { padding: 12px 16px; border-radius: var(--radius); font-weight: 600; }
+.success { background: color-mix(in srgb, var(--win) 14%, transparent); color: var(--win); }
+.error { background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); }
+.errorList { margin: 6px 0 0; padding-left: 20px; font-weight: 500; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.games { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text); }
+.games li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.matchup { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.status { color: var(--muted); font-size: 0.9rem; min-width: 110px; }
+
+.button, .ghost, .danger {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--radius);
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.button { background: var(--brand); color: #fff; }
+.button:hover { background: var(--brand-2); text-decoration: none; }
+.button:disabled { opacity: 0.6; cursor: wait; }
+/* Dark purple would vanish on the dark background, so dark mode uses gold buttons. */
+@media (prefers-color-scheme: dark) {
+  .button { background: var(--gold); color: var(--brand); }
+  .button:hover { background: #ffd25c; }
+}
+.ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
+.ghost:hover { border-color: var(--brand-2); text-decoration: none; }
+.danger { background: var(--surface); color: var(--loss); border-color: color-mix(in srgb, var(--loss) 40%, transparent); }
+.danger:hover { border-color: var(--loss); }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.field span { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.input, .select, .textarea {
+  font: inherit;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.textarea { min-height: 180px; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent); }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.twoCol { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+
+.score { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 2rem; }
+.previewTeam h3 { display: flex; align-items: center; gap: 10px; }
+.previewTeam ul { list-style: none; margin: 0; padding: 0; }
+.previewTeam li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }

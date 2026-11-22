@@ -3,7 +3,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { getPlayerByRobloxId } from '@/data/repo';
-import { getCurrentUser, robloxLinkingReady } from '@/lib/auth/current';
+import { devLoginAllowed } from '@/lib/auth/admin';
+import { getAdmin, getCurrentUser, robloxLinkingReady } from '@/lib/auth/current';
 import { getAvatars } from '@/lib/roblox';
 import styles from './page.module.css';
 
@@ -14,13 +15,24 @@ const ERRORS: Record<string, string> = {
   cancelled: 'Linking was cancelled on Roblox. Nothing was changed.',
   expired: 'That link attempt expired or was started somewhere else. Please try again.',
   roblox: "Roblox didn't confirm the account. Please try again in a minute.",
+  'not-admin': 'The admin dashboard is only for league admins. Link an admin Roblox account to use it.',
 };
 
 export default async function AccountPage(props: PageProps<'/account'>) {
   const query = await props.searchParams;
   const error = typeof query.error === 'string' ? ERRORS[query.error] : undefined;
   const user = await getCurrentUser();
+  const admin = await getAdmin();
   const ready = robloxLinkingReady();
+  const showDevLogin = devLoginAllowed(process.env.NODE_ENV, process.env.DEV_LOGIN_ROBLOX_ID);
+  // Shown only while developing on your own computer.
+  const devLogin = showDevLogin && (
+    <form action="/auth/dev-login" method="post" className={styles.devLogin}>
+      <button type="submit" className={styles.secondary}>
+        Test login as admin (only works on your computer)
+      </button>
+    </form>
+  );
 
   if (user) {
     const [player, avatars] = await Promise.all([
@@ -30,6 +42,7 @@ export default async function AccountPage(props: PageProps<'/account'>) {
     return (
       <div className={styles.wrap}>
         {query.linked && <p className={styles.success}>Your Roblox account is linked.</p>}
+        {error && <p className={styles.error}>{error}</p>}
         <div className={`card ${styles.panel} reveal`}>
           <PlayerAvatar url={avatars.get(user.robloxUserId)} username={user.username} size={120} round={false} />
           <span className="eyebrow">Linked Roblox account</span>
@@ -47,11 +60,18 @@ export default async function AccountPage(props: PageProps<'/account'>) {
             </p>
           )}
 
+          {admin && (
+            <Link href="/admin" className={styles.primary} style={{ marginTop: 12 }}>
+              Open the admin dashboard
+            </Link>
+          )}
+
           <form action="/auth/logout" method="post">
             <button type="submit" className={styles.secondary}>
               Unlink Roblox from this browser
             </button>
           </form>
+          {!admin && devLogin}
         </div>
       </div>
     );
@@ -84,6 +104,7 @@ export default async function AccountPage(props: PageProps<'/account'>) {
             (see <code>.env.example</code>).
           </p>
         )}
+        {devLogin}
       </div>
     </div>
   );

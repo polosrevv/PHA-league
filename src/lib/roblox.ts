@@ -44,3 +44,26 @@ export async function getAvatars(userIds: number[], kind: AvatarKind = 'headshot
   }
   return result;
 }
+
+// Roblox's username lookup answers { data: [{ id, name, ... }] }, or an empty list if there's no such user.
+export function parseUsernameLookup(json: unknown): { robloxUserId: number; username: string } | null {
+  const first = (json as { data?: { id?: unknown; name?: unknown }[] } | null)?.data?.[0];
+  if (!first || typeof first.id !== 'number' || typeof first.name !== 'string') return null;
+  return { robloxUserId: first.id, username: first.name };
+}
+
+// Finds a Roblox account by username (capitals don't matter). Null if it doesn't exist or Roblox can't be reached.
+export async function lookupRobloxUser(username: string): Promise<{ robloxUserId: number; username: string } | null> {
+  try {
+    const res = await fetch('https://users.roblox.com/v1/usernames/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return parseUsernameLookup(await res.json());
+  } catch {
+    return null;
+  }
+}

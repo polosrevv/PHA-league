@@ -1,5 +1,7 @@
 // Server-side helpers for the linked Roblox account.
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { isAdmin, parseAdminIds } from './admin';
 import { getOAuthConfig } from './robloxOAuth';
 import { readSession, type SessionUser } from './session';
 
@@ -7,9 +9,13 @@ export const SESSION_COOKIE = 'pha_session';
 export const LOGIN_COOKIE = 'pha_login'; // holds the PKCE verifier + state during a login
 
 // The secret used to sign the session cookie. Must be a long random string in .env.local.
+// While developing on your own computer only, a built-in secret is used if none is set,
+// so the test login works out of the box. The live site always needs a real one.
+const DEV_ONLY_SECRET = 'dev-only-secret-never-used-on-the-live-site-0123456789';
 export function sessionSecret(): string | null {
   const secret = process.env.SESSION_SECRET;
-  return secret && secret.length >= 32 ? secret : null;
+  if (secret && secret.length >= 32) return secret;
+  return process.env.NODE_ENV === 'production' ? null : DEV_ONLY_SECRET;
 }
 
 // True once the league has set up "Log in with Roblox" (see .env.example).
@@ -25,6 +31,19 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const secret = sessionSecret();
   if (!secret) return null;
   return readSession(store.get(SESSION_COOKIE)?.value, secret);
+}
+
+// The signed-in admin, or null if this visitor isn't one.
+export async function getAdmin(): Promise<SessionUser | null> {
+  const user = await getCurrentUser();
+  return isAdmin(user, parseAdminIds(process.env.ADMIN_ROBLOX_IDS)) ? user : null;
+}
+
+// For admin pages and actions: sends anyone who isn't an admin to the account page.
+export async function requireAdmin(): Promise<SessionUser> {
+  const admin = await getAdmin();
+  if (!admin) redirect('/account?error=not-admin');
+  return admin;
 }
 
 export const cookieOptions = {
