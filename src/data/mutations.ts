@@ -266,6 +266,38 @@ export function addPlayoffGame(db: LeagueData, seriesId: string): Game {
   return game;
 }
 
+// Adds a regular-season game to a week of the current season's schedule.
+export function addScheduledGame(db: LeagueData, week: number, homeTeamId: string, awayTeamId: string): Game {
+  const season = currentSeason(db);
+  if (!Number.isInteger(week) || week < 1 || week > season.totalWeeks) throw new Error(`Pick a week from 1 to ${season.totalWeeks}.`);
+  requireTeam(db, homeTeamId);
+  requireTeam(db, awayTeamId);
+  if (homeTeamId === awayTeamId) throw new Error("A team can't play itself.");
+  const weekGames = db.games.filter((g) => g.seasonId === season.id && g.week === week && g.phase === 'regular');
+  for (const teamId of [homeTeamId, awayTeamId]) {
+    if (weekGames.some((g) => g.homeTeamId === teamId || g.awayTeamId === teamId)) {
+      const name = db.teams.find((t) => t.id === teamId)!.shortName;
+      throw new Error(`The ${name} already plays in week ${week}.`);
+    }
+  }
+  const next = db.games.filter((g) => g.seasonId === season.id && g.week === week).length + 1;
+  let id = `${season.id}-w${week}-g${next}`;
+  while (db.games.some((g) => g.id === id)) id += 'x'; // never reuse an id
+  const game: Game = {
+    id, seasonId: season.id, week, phase: 'regular', homeTeamId, awayTeamId, status: 'scheduled',
+    homeScore: null, awayScore: null, forfeitTeamId: null, potgPlayerId: null,
+  };
+  db.games.push(game);
+  return game;
+}
+
+// Removes a game that hasn't been played yet.
+export function removeScheduledGame(db: LeagueData, gameId: string) {
+  const game = findGame(db, gameId);
+  if (game.status !== 'scheduled') throw new Error('That game already has a result. Clear the result first.');
+  db.games = db.games.filter((g) => g.id !== gameId);
+}
+
 // Starts the next season once this one is finished: a new schedule, and every player who is
 // on a team now starts the new season on the same team.
 export function startNextSeason(db: LeagueData) {

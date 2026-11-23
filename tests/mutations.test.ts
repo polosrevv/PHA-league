@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
-  addNews, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, resetGame, setAward,
+  addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward,
+  removeScheduledGame, resetGame, setAward,
   setTeamOfTheWeek, signPlayer, tradePlayer,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
@@ -132,5 +133,36 @@ describe('news and awards', () => {
     const db = fresh();
     expect(() => setAward(db, 'toString' as never, db.players[0].id)).toThrow(/award/);
     expect(() => setAward(db, 'MVP', 'nobody')).toThrow(/player/);
+  });
+});
+
+describe('schedule editing', () => {
+  it('adds a game to a week and removes an unplayed one', () => {
+    const db = fresh();
+    const week = 6;
+    // Free up two teams in week 6 by removing their game first.
+    const existing = db.games.find((g) => g.week === week && g.status === 'scheduled')!;
+    removeScheduledGame(db, existing.id);
+    expect(db.games.some((g) => g.id === existing.id)).toBe(false);
+
+    const game = addScheduledGame(db, week, existing.awayTeamId, existing.homeTeamId);
+    expect(game).toMatchObject({ week, homeTeamId: existing.awayTeamId, awayTeamId: existing.homeTeamId, status: 'scheduled', phase: 'regular' });
+    expect(db.games.filter((g) => g.id === game.id)).toHaveLength(1);
+  });
+
+  it('refuses a team playing itself, playing twice in a week, unknown teams, or a week outside the season', () => {
+    const db = fresh();
+    const busy = db.games.find((g) => g.week === 6)!;
+    const other = db.teams.find((t) => t.id !== busy.homeTeamId && t.id !== busy.awayTeamId)!;
+    expect(() => addScheduledGame(db, 6, other.id, other.id)).toThrow(/itself/);
+    expect(() => addScheduledGame(db, 6, busy.homeTeamId, other.id)).toThrow(/already plays in week 6/);
+    expect(() => addScheduledGame(db, 6, 'nope', other.id)).toThrow(/team/);
+    expect(() => addScheduledGame(db, 99, busy.homeTeamId, other.id)).toThrow(/week/);
+  });
+
+  it('will not remove a game that already has a result', () => {
+    const db = fresh();
+    const played = db.games.find((g) => g.status === 'final')!;
+    expect(() => removeScheduledGame(db, played.id)).toThrow(/result/);
   });
 });
