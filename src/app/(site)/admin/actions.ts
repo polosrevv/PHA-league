@@ -4,7 +4,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  addNews, addPlayoffGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward,
+  addNews, addPlayoffGame, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer,
+  removeAward, removeScheduledGame,
   resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
 } from '@/data/mutations';
 import { AWARDS, type AwardKey } from '@/lib/types';
@@ -217,4 +218,22 @@ export async function startNextSeasonAction() {
   await updateDB((db) => startNextSeason(db));
   revalidatePath('/', 'layout');
   redirect('/admin');
+}
+
+export async function addScheduledGameAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const week = Number(text(form, 'week'));
+  try {
+    await updateDB((db) => addScheduledGame(db, week, text(form, 'homeTeamId'), text(form, 'awayTeamId')));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: `Game added to week ${week}.` };
+}
+
+export async function removeScheduledGameAction(form: FormData) {
+  await requireAdmin();
+  await updateDB((db) => removeScheduledGame(db, text(form, 'gameId')));
+  revalidatePath('/', 'layout');
 }
