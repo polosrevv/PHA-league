@@ -4,8 +4,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  addNews, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, resetGame, setAward,
-  setTeamOfTheWeek, signPlayer, tradePlayer,
+  addNews, addPlayoffGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward,
+  resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
 } from '@/data/mutations';
 import { AWARDS, type AwardKey } from '@/lib/types';
 import { readDB, updateDB } from '@/data/store';
@@ -190,4 +190,31 @@ export async function removeAwardAction(form: FormData) {
   if (!Object.hasOwn(AWARDS, award)) return;
   await updateDB((db) => removeAward(db, award));
   revalidatePath('/', 'layout');
+}
+
+export async function startPlayoffsAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const bestOf = [0, 1, 2].map((round) => Number(text(form, `round${round}`)));
+  try {
+    await updateDB((db) => startPlayoffs(db, bestOf));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: 'The playoffs have started. The bracket is locked in.' };
+}
+
+// Adds the next game of a series and goes straight to entering its result.
+export async function addPlayoffGameAction(form: FormData) {
+  await requireAdmin();
+  const game = await updateDB((db) => addPlayoffGame(db, text(form, 'seriesId')));
+  revalidatePath('/', 'layout');
+  redirect(`/admin/games/${game.id}`);
+}
+
+export async function startNextSeasonAction() {
+  await requireAdmin();
+  await updateDB((db) => startNextSeason(db));
+  revalidatePath('/', 'layout');
+  redirect('/admin');
 }

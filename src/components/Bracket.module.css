@@ -84,3 +84,10 @@
   .bracket { grid-template-columns: 1fr; row-gap: 24px; }
   .pair::after, .fed .matchup::before { display: none; }
 }
+
+/* Real playoff series: games won, winner bold, eliminated team faded */
+.wins { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 1.3rem; line-height: 1; min-width: 1ch; text-align: right; }
+.won { font-weight: 800; }
+.won .wins { color: var(--gold); }
+.out { opacity: 0.55; }
+.bestOf { display: block; padding: 4px 12px; font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); }

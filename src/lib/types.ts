@@ -72,6 +72,7 @@ export type Game = {
   awayScore: number | null;
   forfeitTeamId: string | null; // the team that forfeited (it takes the loss)
   potgPlayerId: string | null; // player of the game
+  seriesId?: string | null; // playoff games belong to a series
 };
 
 export type PlayerGameStats = { gameId: string; playerId: string; teamId: string; stats: StatLine };
@@ -102,3 +103,21 @@ export const AWARDS = {
 } as const;
 export type AwardKey = keyof typeof AWARDS;
 export type Award = { seasonId: string; award: AwardKey; playerId: string };
+
+// One playoff matchup. Round 0 = quarterfinals, 1 = semifinals, 2 = final.
+// "slot" is the position in the round from top to bottom; the winners of slots 0 and 1
+// meet in the next round's slot 0, and so on. Team ids are null until known.
+export type PlayoffSeries = {
+  id: string;
+  seasonId: string;
+  round: number;
+  slot: number;
+  bestOf: number;
+  topTeamId: string | null;
+  topSeed: number | null;
+  bottomTeamId: string | null;
+  bottomSeed: number | null;
+  topWins: number;
+  bottomWins: number;
+  winnerId: string | null;
+};

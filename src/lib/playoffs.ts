@@ -3,7 +3,15 @@ import { PLAYOFF_TEAMS } from '@/config/league';
 import type { StandingRow } from './standings';
 
 export type BracketSlot = { seed: number; teamId: string } | null; // null = TBD
-export type BracketMatchup = { top: BracketSlot; bottom: BracketSlot };
+export type BracketMatchup = {
+  top: BracketSlot;
+  bottom: BracketSlot;
+  // Filled in once the playoffs are real (not projected):
+  bestOf?: number;
+  topWins?: number;
+  bottomWins?: number;
+  winnerId?: string | null;
+};
 export type Bracket = { rounds: { name: string; matchups: BracketMatchup[] }[] };
 
 // Seeds come straight from the standings order.

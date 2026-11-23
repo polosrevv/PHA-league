@@ -22,7 +22,7 @@ export default function Bracket({ bracket, teams, records }: Props) {
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const lastRound = bracket.rounds.length - 1;
 
-  const slot = (s: BracketSlot) => {
+  const slot = (s: BracketSlot, wins: number | undefined, m: BracketMatchup) => {
     const team = s ? teamById.get(s.teamId) : undefined;
     if (!s || !team) {
       return (
@@ -32,23 +32,30 @@ export default function Bracket({ bracket, teams, records }: Props) {
         </div>
       );
     }
+    // Once a series is decided, the winner is bold and the eliminated team is faded.
+    const state = m.winnerId ? (m.winnerId === team.id ? styles.won : styles.out) : '';
     return (
-      <div className={styles.slot} style={{ '--team': team.color } as React.CSSProperties}>
+      <div className={`${styles.slot} ${state}`} style={{ '--team': team.color } as React.CSSProperties}>
         <span className={styles.seed}>{s.seed}</span>
         <TeamLogo team={team} size={24} />
         <Link href={`/teams/${team.id}`} className={styles.team}>
           <span className="name-full">{team.name}</span>
           <span className="name-short">{team.shortName}</span>
         </Link>
-        {records?.get(team.id) && <span className={styles.record}>{records.get(team.id)}</span>}
+        {wins !== undefined ? (
+          <span className={styles.wins}>{wins}</span>
+        ) : (
+          records?.get(team.id) && <span className={styles.record}>{records.get(team.id)}</span>
+        )}
       </div>
     );
   };
 
   const game = (m: BracketMatchup, key: number, isFinal: boolean) => (
     <div key={key} className={`${styles.matchup} ${isFinal ? styles.final : ''}`}>
-      {slot(m.top)}
-      {slot(m.bottom)}
+      {slot(m.top, m.topWins, m)}
+      {slot(m.bottom, m.bottomWins, m)}
+      {m.bestOf && m.bestOf > 1 && <span className={styles.bestOf}>Best of {m.bestOf}</span>}
     </div>
   );
 

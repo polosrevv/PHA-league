@@ -1,7 +1,7 @@
 // The only way pages read league data. It reads from the store (a local file for now);
 // later the store moves to Supabase, and these functions and the pages won't change.
 import type {
-  Award, Game, NewsItem, Player, PlayerGameStats, RosterEntry, Season, Team, TeamOfTheWeek, Transaction,
+  Award, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, Team, TeamOfTheWeek, Transaction,
 } from '@/lib/types';
 import { readDB } from './store';
 
@@ -75,4 +75,9 @@ export async function getNews(): Promise<NewsItem[]> {
 // Awards, for one season or (with no season) for every season.
 export async function getAwards(seasonId?: string): Promise<Award[]> {
   return (await readDB()).awards.filter((a) => !seasonId || a.seasonId === seasonId);
+}
+
+// Playoff series for a season (empty until the playoffs start).
+export async function getSeries(seasonId: string): Promise<PlayoffSeries[]> {
+  return (await readDB()).series.filter((s) => s.seasonId === seasonId).sort((a, b) => a.round - b.round || a.slot - b.slot);
 }

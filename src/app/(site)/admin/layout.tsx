@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <PageHeader title="Admin" description={`Signed in as ${admin.displayName} (@${admin.username}).`} />
       <nav className={styles.subnav} aria-label="Admin sections">
         <Link href="/admin">Games</Link>
+        <Link href="/admin/season">Season and playoffs</Link>
         <Link href="/admin/rosters">Rosters</Link>
         <Link href="/admin/totw">Team of the Week</Link>
         <Link href="/admin/news">News</Link>

@@ -20,6 +20,7 @@ function seed(): LeagueData {
 function withDefaults(data: LeagueData): LeagueData {
   data.news ??= [];
   data.awards ??= [];
+  data.series ??= [];
   return data;
 }
 

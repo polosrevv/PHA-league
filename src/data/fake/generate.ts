@@ -2,7 +2,8 @@
 // It's deterministic: the same options always produce exactly the same data.
 import { points, teamScore } from '@/lib/stats';
 import type {
-  Award, Game, NewsItem, Player, PlayerGameStats, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, Transaction,
+  Award, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek,
+  Transaction,
 } from '@/lib/types';
 import { NBA_TEAMS, nbaLogoUrl } from '../nba';
 import { NAME_ENDS, NAME_STARTS } from './names';
@@ -19,6 +20,7 @@ export type LeagueData = {
   totw: TeamOfTheWeek[];
   news: NewsItem[];
   awards: Award[];
+  series: PlayoffSeries[];
 };
 
 type Options = { teams: number; totalWeeks: number; weeksPlayed: number; seed: number };
@@ -86,7 +88,7 @@ export function generateLeagueData(opts: Options): LeagueData {
       body: 'Six weeks down, four to go. The race for the last playoff spots is tight.\n\nCheck the standings to see who is above the line.',
     },
   ];
-  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [] };
+  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [], series: [] };
 }
 
 // Teams come from the NBA list, in order. (Fewer than 30 is handy for small, quick tests.)
@@ -156,7 +158,7 @@ function makeMoves(seasonId: string, teams: Team[], players: Player[], roster: R
 }
 
 // Round-robin "circle method": each week every team plays at most once (one gets a bye if the count is odd).
-function makeSchedule(seasonId: string, teams: Team[], totalWeeks: number): Game[] {
+export function makeSchedule(seasonId: string, teams: Team[], totalWeeks: number): Game[] {
   const ids: (string | null)[] = teams.map((t) => t.id);
   if (ids.length % 2 === 1) ids.push(null); // null = bye
   const n = ids.length;

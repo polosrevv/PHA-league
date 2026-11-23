@@ -1,7 +1,11 @@
 // Every change an admin can make, as plain functions that edit the league data in place.
 // The store (store.ts) loads the data, runs one of these, and saves it.
-import { AWARDS, type AwardKey, type NewsItem, type Player, type PlayerGameStats } from '@/lib/types';
-import type { LeagueData } from './fake/generate';
+import { buildBracket, seedTeams } from '@/lib/playoffs';
+import { computeStandings } from '@/lib/standings';
+import {
+  AWARDS, type AwardKey, type Game, type NewsItem, type Player, type PlayerGameStats, type PlayoffSeries,
+} from '@/lib/types';
+import { makeSchedule, type LeagueData } from './fake/generate';
 
 function currentSeason(db: LeagueData) {
   return db.seasons[db.seasons.length - 1];
@@ -41,6 +45,7 @@ export function applyGameResult(
     forfeitTeamId: null,
     potgPlayerId: result.potgPlayerId,
   });
+  if (game.seriesId) updateSeries(db, game.seriesId);
 }
 
 export function recordForfeit(db: LeagueData, gameId: string, forfeitTeamId: string) {
@@ -48,6 +53,7 @@ export function recordForfeit(db: LeagueData, gameId: string, forfeitTeamId: str
   if (forfeitTeamId !== game.homeTeamId && forfeitTeamId !== game.awayTeamId) throw new Error('That team is not in this game.');
   db.stats = db.stats.filter((s) => s.gameId !== gameId);
   Object.assign(game, { status: 'forfeit', homeScore: null, awayScore: null, forfeitTeamId, potgPlayerId: null });
+  if (game.seriesId) updateSeries(db, game.seriesId);
 }
 
 // Undo a result: the game goes back to "not played yet".
@@ -55,6 +61,7 @@ export function resetGame(db: LeagueData, gameId: string) {
   const game = findGame(db, gameId);
   db.stats = db.stats.filter((s) => s.gameId !== gameId);
   Object.assign(game, { status: 'scheduled', homeScore: null, awayScore: null, forfeitTeamId: null, potgPlayerId: null });
+  if (game.seriesId) updateSeries(db, game.seriesId);
 }
 
 export function signPlayer(
@@ -134,4 +141,147 @@ export function setAward(db: LeagueData, award: AwardKey, playerId: string) {
 export function removeAward(db: LeagueData, award: AwardKey) {
   const seasonId = currentSeason(db).id;
   db.awards = db.awards.filter((a) => !(a.seasonId === seasonId && a.award === award));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Playoffs and seasons
+// ---------------------------------------------------------------------------------------------
+
+const ROUNDS = 3; // quarterfinals, semifinals, final
+
+function winnerOf(game: Game): string | null {
+  if (game.status === 'forfeit') return game.forfeitTeamId === game.homeTeamId ? game.awayTeamId : game.homeTeamId;
+  if (game.status === 'final') return game.homeScore! > game.awayScore! ? game.homeTeamId : game.awayTeamId;
+  return null;
+}
+
+function findSeries(db: LeagueData, seriesId: string): PlayoffSeries {
+  const series = db.series.find((s) => s.id === seriesId);
+  if (!series) throw new Error('That playoff series does not exist.');
+  return series;
+}
+
+// The next-round series this one feeds, and whether its winner goes on top or on the bottom.
+function feeds(db: LeagueData, series: PlayoffSeries) {
+  if (series.round >= ROUNDS - 1) return null;
+  const next = db.series.find(
+    (s) => s.seasonId === series.seasonId && s.round === series.round + 1 && s.slot === Math.floor(series.slot / 2),
+  )!;
+  return { next, top: series.slot % 2 === 0 };
+}
+
+// Puts the winner (or nobody, if a result was cleared) into the next round, or records the champion.
+function sendOn(db: LeagueData, series: PlayoffSeries) {
+  const season = db.seasons.find((s) => s.id === series.seasonId)!;
+  const target = feeds(db, series);
+  const seed = series.winnerId === null ? null : series.winnerId === series.topTeamId ? series.topSeed : series.bottomSeed;
+  if (!target) {
+    season.championTeamId = series.winnerId;
+    season.status = series.winnerId ? 'complete' : 'playoffs';
+    return;
+  }
+  if (target.top) Object.assign(target.next, { topTeamId: series.winnerId, topSeed: seed });
+  else Object.assign(target.next, { bottomTeamId: series.winnerId, bottomSeed: seed });
+}
+
+// Recounts a series' wins from its games, and moves the winner on once they've won enough.
+function updateSeries(db: LeagueData, seriesId: string) {
+  const series = findSeries(db, seriesId);
+  const games = db.games.filter((g) => g.seriesId === seriesId);
+  series.topWins = games.filter((g) => winnerOf(g) === series.topTeamId).length;
+  series.bottomWins = games.filter((g) => winnerOf(g) === series.bottomTeamId).length;
+  const needed = Math.ceil(series.bestOf / 2);
+  const winner = series.topWins >= needed ? series.topTeamId : series.bottomWins >= needed ? series.bottomTeamId : null;
+  if (winner !== series.winnerId) {
+    series.winnerId = winner;
+    sendOn(db, series);
+  }
+}
+
+// Locks in the bracket from the final standings: 1v8, 4v5, 2v7, 3v6.
+export function startPlayoffs(db: LeagueData, bestOf: number[]) {
+  const season = currentSeason(db);
+  if (season.status !== 'regular') throw new Error('The playoffs have already started.');
+  if (bestOf.length !== ROUNDS || bestOf.some((n) => ![1, 3, 5, 7].includes(n))) {
+    throw new Error('Each round must be best of 1, 3, 5 or 7.');
+  }
+  const regular = db.games.filter((g) => g.seasonId === season.id && g.phase === 'regular');
+  const left = regular.filter((g) => g.status === 'scheduled').length;
+  if (left > 0) throw new Error(`Finish the regular season first: ${left} games still need a result.`);
+
+  const bracket = buildBracket(seedTeams(computeStandings(db.teams, regular)));
+  bracket.rounds.forEach((round, r) =>
+    round.matchups.forEach((m, slot) => {
+      db.series.push({
+        id: `${season.id}-r${r}-s${slot}`,
+        seasonId: season.id,
+        round: r,
+        slot,
+        bestOf: bestOf[r],
+        topTeamId: m.top?.teamId ?? null,
+        topSeed: m.top?.seed ?? null,
+        bottomTeamId: m.bottom?.teamId ?? null,
+        bottomSeed: m.bottom?.seed ?? null,
+        topWins: 0,
+        bottomWins: 0,
+        winnerId: null,
+      });
+    }),
+  );
+  season.status = 'playoffs';
+
+  // With fewer than 8 teams, a team with no opponent moves on automatically (a bye).
+  for (const s of db.series.filter((x) => x.seasonId === season.id && x.round === 0)) {
+    if (s.topTeamId && !s.bottomTeamId) {
+      s.winnerId = s.topTeamId;
+      sendOn(db, s);
+    }
+  }
+}
+
+// Adds the next game of a playoff series, with the higher seed at home.
+export function addPlayoffGame(db: LeagueData, seriesId: string): Game {
+  const series = findSeries(db, seriesId);
+  if (series.winnerId) throw new Error('This series is already decided.');
+  if (!series.topTeamId || !series.bottomTeamId) throw new Error('This series is still waiting for its teams.');
+  const games = db.games.filter((g) => g.seriesId === seriesId);
+  if (games.some((g) => g.status === 'scheduled')) throw new Error('The last game in this series still needs a result.');
+
+  const season = db.seasons.find((s) => s.id === series.seasonId)!;
+  const game: Game = {
+    id: `${seriesId}-g${games.length + 1}`,
+    seasonId: series.seasonId,
+    week: season.totalWeeks + series.round + 1, // playoff rounds come after the regular weeks
+    phase: 'playoffs',
+    seriesId,
+    homeTeamId: series.topTeamId,
+    awayTeamId: series.bottomTeamId,
+    status: 'scheduled',
+    homeScore: null,
+    awayScore: null,
+    forfeitTeamId: null,
+    potgPlayerId: null,
+  };
+  db.games.push(game);
+  return game;
+}
+
+// Starts the next season once this one is finished: a new schedule, and every player who is
+// on a team now starts the new season on the same team.
+export function startNextSeason(db: LeagueData) {
+  const season = currentSeason(db);
+  if (season.status !== 'complete') throw new Error("The current season isn't finished yet. Crown a champion first.");
+  const next = {
+    id: `s${season.number + 1}`,
+    number: season.number + 1,
+    status: 'regular' as const,
+    totalWeeks: season.totalWeeks,
+    currentWeek: 1,
+    championTeamId: null,
+  };
+  db.seasons.push(next);
+  db.games.push(...makeSchedule(next.id, db.teams, next.totalWeeks));
+  for (const r of db.roster.filter((x) => x.seasonId === season.id && x.toWeek === null)) {
+    db.roster.push({ seasonId: next.id, teamId: r.teamId, playerId: r.playerId, fromWeek: 1, toWeek: null });
+  }
 }
