@@ -72,6 +72,14 @@ describe('league mutations', () => {
     expect(db.transactions.at(-1)).toMatchObject({ type: 'release', fromTeamId: db.teams[1].id });
   });
 
+  it('refuses team ids that do not exist', () => {
+    const db = fresh();
+    const entry = db.roster.find((r) => r.toWeek === null)!;
+    expect(() => signPlayer(db, { username: 'X', robloxUserId: 12345, teamId: 'nope', week: 3 })).toThrow(/team/);
+    expect(() => tradePlayer(db, entry.playerId, 'nope', 4)).toThrow(/team/);
+    expect(() => setTeamOfTheWeek(db, 2, 'nope')).toThrow(/team/);
+  });
+
   it('sets team of the week (replacing an earlier pick for the same week)', () => {
     const db = fresh();
     setTeamOfTheWeek(db, 2, db.teams[3].id);
@@ -118,5 +126,11 @@ describe('news and awards', () => {
     ]);
     removeAward(db, 'MVP');
     expect(db.awards.map((a) => a.award)).toEqual(['DPOY']);
+  });
+
+  it('only accepts real award names and real players', () => {
+    const db = fresh();
+    expect(() => setAward(db, 'toString' as never, db.players[0].id)).toThrow(/award/);
+    expect(() => setAward(db, 'MVP', 'nobody')).toThrow(/player/);
   });
 });

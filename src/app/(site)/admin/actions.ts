@@ -176,7 +176,7 @@ export async function setAwardAction(form: FormData) {
   await requireAdmin();
   const award = text(form, 'award') as AwardKey;
   const playerId = text(form, 'playerId');
-  if (!(award in AWARDS) || !playerId) return;
+  if (!Object.hasOwn(AWARDS, award) || !playerId) return;
   await updateDB((db) => {
     if (!db.players.some((p) => p.id === playerId)) throw new Error('That player does not exist.');
     setAward(db, award, playerId);
@@ -187,7 +187,7 @@ export async function setAwardAction(form: FormData) {
 export async function removeAwardAction(form: FormData) {
   await requireAdmin();
   const award = text(form, 'award') as AwardKey;
-  if (!(award in AWARDS)) return;
+  if (!Object.hasOwn(AWARDS, award)) return;
   await updateDB((db) => removeAward(db, award));
   revalidatePath('/', 'layout');
 }

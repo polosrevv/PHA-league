@@ -1,21 +1,25 @@
 // Server-side helpers for the linked Roblox account.
+import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isAdmin, parseAdminIds } from './admin';
+import { adminSessionFresh, isAdmin, parseAdminIds } from './admin';
 import { getOAuthConfig } from './robloxOAuth';
 import { readSession, type SessionUser } from './session';
 
 export const SESSION_COOKIE = 'pha_session';
 export const LOGIN_COOKIE = 'pha_login'; // holds the PKCE verifier + state during a login
 
-// The secret used to sign the session cookie. Must be a long random string in .env.local.
-// While developing on your own computer only, a built-in secret is used if none is set,
-// so the test login works out of the box. The live site always needs a real one.
-const DEV_ONLY_SECRET = 'dev-only-secret-never-used-on-the-live-site-0123456789';
+// The secret used to sign the session cookie. Must be a long random string (see .env.example).
+// Only while running in development mode with no secret set, a random one is made each time the
+// dev server starts (so the test login works out of the box). It is never written in the code,
+// so nobody can use it to forge cookies, and it's never used outside development mode.
+const devSecretHolder = globalThis as typeof globalThis & { __phaDevSecret?: string };
 export function sessionSecret(): string | null {
   const secret = process.env.SESSION_SECRET;
-  if (secret && secret.length >= 32) return secret;
-  return process.env.NODE_ENV === 'production' ? null : DEV_ONLY_SECRET;
+  if (secret) return secret.length >= 32 ? secret : null; // too short: refuse rather than be weak
+  if (process.env.NODE_ENV !== 'development') return null;
+  devSecretHolder.__phaDevSecret ??= randomBytes(32).toString('base64url');
+  return devSecretHolder.__phaDevSecret;
 }
 
 // True once the league has set up "Log in with Roblox" (see .env.example).
@@ -36,7 +40,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 // The signed-in admin, or null if this visitor isn't one.
 export async function getAdmin(): Promise<SessionUser | null> {
   const user = await getCurrentUser();
-  return isAdmin(user, parseAdminIds(process.env.ADMIN_ROBLOX_IDS)) ? user : null;
+  return user && isAdmin(user, parseAdminIds(process.env.ADMIN_ROBLOX_IDS)) && adminSessionFresh(user) ? user : null;
 }
 
 // For admin pages and actions: sends anyone who isn't an admin to the account page.

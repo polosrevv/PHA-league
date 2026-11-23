@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import PlayerAvatar from '@/components/PlayerAvatar';
@@ -15,7 +16,7 @@ const ERRORS: Record<string, string> = {
   cancelled: 'Linking was cancelled on Roblox. Nothing was changed.',
   expired: 'That link attempt expired or was started somewhere else. Please try again.',
   roblox: "Roblox didn't confirm the account. Please try again in a minute.",
-  'not-admin': 'The admin dashboard is only for league admins. Link an admin Roblox account to use it.',
+  'not-admin': 'The admin dashboard is only for league admins. Admins need to have signed in with Roblox within the last 7 days; unlink and link again to refresh.',
 };
 
 export default async function AccountPage(props: PageProps<'/account'>) {
@@ -24,7 +25,7 @@ export default async function AccountPage(props: PageProps<'/account'>) {
   const user = await getCurrentUser();
   const admin = await getAdmin();
   const ready = robloxLinkingReady();
-  const showDevLogin = devLoginAllowed(process.env.NODE_ENV, process.env.DEV_LOGIN_ROBLOX_ID);
+  const showDevLogin = devLoginAllowed(process.env.NODE_ENV, process.env.DEV_LOGIN_ROBLOX_ID, (await headers()).get('host'));
   // Shown only while developing on your own computer.
   const devLogin = showDevLogin && (
     <form action="/auth/dev-login" method="post" className={styles.devLogin}>

@@ -2,7 +2,8 @@
 // made with a server-only secret, so nobody can edit the cookie to pretend to be someone else.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export type SessionUser = { robloxUserId: number; username: string; displayName: string };
+// issuedAt: when the cookie was made (milliseconds). Used to ask admins to sign in again weekly.
+export type SessionUser = { robloxUserId: number; username: string; displayName: string; issuedAt?: number };
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
@@ -12,7 +13,8 @@ function sign(body: string, secret: string): string {
 
 // Makes the cookie value: "<data>.<signature>".
 export function signSession(user: SessionUser, secret: string, now: number = Date.now()): string {
-  const body = Buffer.from(JSON.stringify({ ...user, exp: now + THIRTY_DAYS })).toString('base64url');
+  const { robloxUserId, username, displayName } = user;
+  const body = Buffer.from(JSON.stringify({ robloxUserId, username, displayName, iat: now, exp: now + THIRTY_DAYS })).toString('base64url');
   return `${body}.${sign(body, secret)}`;
 }
 
@@ -30,7 +32,12 @@ export function readSession(token: string | undefined, secret: string, now: numb
     const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     if (typeof data.exp !== 'number' || data.exp < now) return null;
     if (!Number.isInteger(data.robloxUserId)) return null;
-    return { robloxUserId: data.robloxUserId, username: String(data.username), displayName: String(data.displayName) };
+    return {
+      robloxUserId: data.robloxUserId,
+      username: String(data.username),
+      displayName: String(data.displayName),
+      issuedAt: typeof data.iat === 'number' ? data.iat : undefined,
+    };
   } catch {
     return null;
   }

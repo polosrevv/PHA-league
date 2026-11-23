@@ -1,6 +1,6 @@
 // Every change an admin can make, as plain functions that edit the league data in place.
 // The store (store.ts) loads the data, runs one of these, and saves it.
-import type { AwardKey, NewsItem, Player, PlayerGameStats } from '@/lib/types';
+import { AWARDS, type AwardKey, type NewsItem, type Player, type PlayerGameStats } from '@/lib/types';
 import type { LeagueData } from './fake/generate';
 
 function currentSeason(db: LeagueData) {
@@ -11,6 +11,10 @@ function findGame(db: LeagueData, gameId: string) {
   const game = db.games.find((g) => g.id === gameId);
   if (!game) throw new Error('That game does not exist.');
   return game;
+}
+
+function requireTeam(db: LeagueData, teamId: string) {
+  if (!db.teams.some((t) => t.id === teamId)) throw new Error('That team does not exist.');
 }
 
 function addTransaction(db: LeagueData, t: Omit<LeagueData['transactions'][number], 'id' | 'seasonId'>) {
@@ -57,6 +61,7 @@ export function signPlayer(
   db: LeagueData,
   input: { username: string; robloxUserId: number; teamId: string; week: number },
 ): Player {
+  requireTeam(db, input.teamId);
   let player = db.players.find((p) => p.robloxUserId === input.robloxUserId);
   if (player && openEntry(db, player.id)) throw new Error(`${player.username} is already on a team. Trade them instead.`);
   if (!player) {
@@ -79,6 +84,7 @@ export function releasePlayer(db: LeagueData, playerId: string, week: number) {
 }
 
 export function tradePlayer(db: LeagueData, playerId: string, toTeamId: string, week: number) {
+  requireTeam(db, toTeamId);
   const entry = openEntry(db, playerId);
   if (!entry) throw new Error('That player is not on a team.');
   if (entry.teamId === toTeamId) throw new Error('The player is already on that team.');
@@ -88,6 +94,7 @@ export function tradePlayer(db: LeagueData, playerId: string, toTeamId: string, 
 }
 
 export function setTeamOfTheWeek(db: LeagueData, week: number, teamId: string) {
+  requireTeam(db, teamId);
   const seasonId = currentSeason(db).id;
   db.totw = db.totw.filter((t) => !(t.seasonId === seasonId && t.week === week));
   db.totw.push({ seasonId, week, teamId });
@@ -115,6 +122,9 @@ export function deleteNews(db: LeagueData, newsId: string) {
 }
 
 export function setAward(db: LeagueData, award: AwardKey, playerId: string) {
+  // Object.hasOwn, not "in": "in" would also accept built-in names like "toString".
+  if (!Object.hasOwn(AWARDS, award)) throw new Error('That award does not exist.');
+  if (!db.players.some((p) => p.id === playerId)) throw new Error('That player does not exist.');
   const seasonId = currentSeason(db).id;
   const existing = db.awards.find((a) => a.seasonId === seasonId && a.award === award);
   if (existing) existing.playerId = playerId;

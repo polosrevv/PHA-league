@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devLoginAllowed, isAdmin, parseAdminIds } from '@/lib/auth/admin';
+import { adminSessionFresh, devLoginAllowed, isAdmin, parseAdminIds } from '@/lib/auth/admin';
 
 describe('admin list', () => {
   it('reads a comma-separated list of Roblox ids, ignoring spaces and junk', () => {
@@ -14,10 +14,24 @@ describe('admin list', () => {
     expect(isAdmin(null, ids)).toBe(false);
   });
 
-  it('the test login only works off the live site and when an id is set', () => {
-    expect(devLoginAllowed('development', '156')).toBe(true);
-    expect(devLoginAllowed('production', '156')).toBe(false);
-    expect(devLoginAllowed('development', undefined)).toBe(false);
-    expect(devLoginAllowed('development', 'abc')).toBe(false);
+  it('admin access needs a sign-in from the last 7 days', () => {
+    const now = 1_800_000_000_000;
+    const day = 86_400_000;
+    const user = (issuedAt?: number) => ({ robloxUserId: 1, username: 'a', displayName: 'a', issuedAt });
+    expect(adminSessionFresh(user(now - 6 * day), now)).toBe(true);
+    expect(adminSessionFresh(user(now - 8 * day), now)).toBe(false);
+    expect(adminSessionFresh(user(undefined), now)).toBe(false); // older cookies without a sign-in time
+  });
+
+  it('the test login only works in development, with an id set, from this computer', () => {
+    expect(devLoginAllowed('development', '156', 'localhost:3000')).toBe(true);
+    expect(devLoginAllowed('development', '156', '127.0.0.1:3000')).toBe(true);
+    expect(devLoginAllowed('production', '156', 'localhost:3000')).toBe(false);
+    // Anything that isn't exactly "development" counts as not-development (e.g. a misconfigured server).
+    expect(devLoginAllowed(undefined, '156', 'localhost:3000')).toBe(false);
+    expect(devLoginAllowed('staging', '156', 'localhost:3000')).toBe(false);
+    expect(devLoginAllowed('development', undefined, 'localhost:3000')).toBe(false);
+    expect(devLoginAllowed('development', 'abc', 'localhost:3000')).toBe(false);
+    expect(devLoginAllowed('development', '156', 'pha-league.com')).toBe(false);
   });
 });

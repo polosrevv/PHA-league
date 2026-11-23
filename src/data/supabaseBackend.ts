@@ -29,7 +29,9 @@ export function createSupabaseBackend({ url, key, seed, fetch: doFetch = fetch }
   async function request(path: string, init: RequestInit = {}) {
     const res = await doFetch(`${endpoint}${path}`, { ...init, headers: { ...headers, ...init.headers }, cache: 'no-store' });
     if (!res.ok) throw new Error(`Supabase said ${res.status}: ${await res.text()}`);
-    return res.json();
+    // Some answers (like creating a row with return=minimal) have no body at all.
+    const body = await res.text();
+    return body ? JSON.parse(body) : null;
   }
 
   async function load(): Promise<{ version: number; data: LeagueData }> {

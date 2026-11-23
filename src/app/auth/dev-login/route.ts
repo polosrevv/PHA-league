@@ -9,7 +9,7 @@ import { signSession } from '@/lib/auth/session';
 export async function POST(request: NextRequest) {
   const devId = process.env.DEV_LOGIN_ROBLOX_ID;
   const secret = sessionSecret();
-  if (!devLoginAllowed(process.env.NODE_ENV, devId) || !secret) {
+  if (!devLoginAllowed(process.env.NODE_ENV, devId, request.headers.get('host')) || !secret) {
     return NextResponse.redirect(new URL('/account', request.url), 303);
   }
   const user = { robloxUserId: Number(devId), username: 'TestAdmin', displayName: 'Test admin' };

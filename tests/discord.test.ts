@@ -13,16 +13,22 @@ describe('verifyDiscordRequest', () => {
   // Discord gives the public key as hex of the raw 32 bytes.
   const publicHex = Buffer.from(publicKey.export({ format: 'jwk' }).x!, 'base64url').toString('hex');
   const body = '{"type":1}';
-  const timestamp = '1700000000';
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const signature = sign(null, Buffer.from(timestamp + body), privateKey).toString('hex');
 
   it('accepts a request Discord signed', () => {
     expect(verifyDiscordRequest(body, signature, timestamp, publicHex)).toBe(true);
   });
 
+  it('rejects requests whose timestamp is more than 5 minutes old (replays)', () => {
+    const old = String(Math.floor(Date.now() / 1000) - 600);
+    const sig = sign(null, Buffer.from(old + body), privateKey).toString('hex');
+    expect(verifyDiscordRequest(body, sig, old, publicHex)).toBe(false);
+  });
+
   it('rejects a changed body, a wrong timestamp, or junk', () => {
     expect(verifyDiscordRequest('{"type":2}', signature, timestamp, publicHex)).toBe(false);
-    expect(verifyDiscordRequest(body, signature, '1700000001', publicHex)).toBe(false);
+    expect(verifyDiscordRequest(body, signature, String(Number(timestamp) + 1), publicHex)).toBe(false);
     expect(verifyDiscordRequest(body, 'zz', timestamp, publicHex)).toBe(false);
     expect(verifyDiscordRequest(body, null, null, publicHex)).toBe(false);
   });

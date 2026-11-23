@@ -17,7 +17,7 @@ function fakeSupabase() {
     if (method === 'GET') return json(row ? [{ version: row.version, data: row.data }] : []);
     if (method === 'POST') {
       if (!row) row = { id: 1, ...JSON.parse(String(init?.body)) };
-      return json([], 201);
+      return new Response(null, { status: 201 }); // return=minimal: no body, like the real API
     }
     if (method === 'PATCH') {
       patches++;

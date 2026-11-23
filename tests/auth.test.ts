@@ -23,9 +23,9 @@ describe('PKCE', () => {
 describe('session cookie', () => {
   const user = { robloxUserId: 156, username: 'builderman', displayName: 'Builderman' };
 
-  it('reads back what it signed', () => {
+  it('reads back what it signed, including when it was signed', () => {
     const token = signSession(user, SECRET, NOW);
-    expect(readSession(token, SECRET, NOW + 1000)).toMatchObject(user);
+    expect(readSession(token, SECRET, NOW + 1000)).toMatchObject({ ...user, issuedAt: NOW });
   });
 
   it('rejects a token that was changed', () => {
