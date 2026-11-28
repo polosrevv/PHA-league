@@ -2,7 +2,7 @@
 // It's deterministic: the same options always produce exactly the same data.
 import { points, teamScore } from '@/lib/stats';
 import type {
-  Award, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek,
+  Award, Draft, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek,
   Transaction,
 } from '@/lib/types';
 import { NBA_TEAMS, nbaLogoUrl } from '../nba';
@@ -21,6 +21,7 @@ export type LeagueData = {
   news: NewsItem[];
   awards: Award[];
   series: PlayoffSeries[];
+  drafts: Draft[];
 };
 
 type Options = { teams: number; totalWeeks: number; weeksPlayed: number; seed: number };
@@ -88,7 +89,7 @@ export function generateLeagueData(opts: Options): LeagueData {
       body: 'Six weeks down, four to go. The race for the last playoff spots is tight.\n\nCheck the standings to see who is above the line.',
     },
   ];
-  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [], series: [] };
+  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [], series: [], drafts: [] };
 }
 
 // Teams come from the NBA list, in order. (Fewer than 30 is handy for small, quick tests.)

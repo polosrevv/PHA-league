@@ -1,9 +1,10 @@
 // Every change an admin can make, as plain functions that edit the league data in place.
 // The store (store.ts) loads the data, runs one of these, and saves it.
+import { onTheClock } from '@/lib/draft';
 import { buildBracket, seedTeams } from '@/lib/playoffs';
 import { computeStandings } from '@/lib/standings';
 import {
-  AWARDS, type AwardKey, type Game, type NewsItem, type Player, type PlayerGameStats, type PlayoffSeries,
+  AWARDS, type AwardKey, type Draft, type Game, type NewsItem, type Player, type PlayerGameStats, type PlayoffSeries,
 } from '@/lib/types';
 import { makeSchedule, type LeagueData } from './fake/generate';
 
@@ -316,4 +317,161 @@ export function startNextSeason(db: LeagueData) {
   for (const r of db.roster.filter((x) => x.seasonId === season.id && x.toWeek === null)) {
     db.roster.push({ seasonId: next.id, teamId: r.teamId, playerId: r.playerId, fromWeek: 1, toWeek: null });
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The draft
+// ---------------------------------------------------------------------------------------------
+
+const MAX_DRAFT_ROUNDS = 10;
+
+// The current season's draft.
+function currentDraft(db: LeagueData): Draft {
+  const draft = db.drafts.find((d) => d.seasonId === currentSeason(db).id);
+  if (!draft) throw new Error('There is no draft this season. Set one up first.');
+  return draft;
+}
+
+function requireSetup(draft: Draft) {
+  if (draft.status !== 'setup') throw new Error('The draft has already started.');
+}
+
+function requireLive(draft: Draft) {
+  if (draft.status === 'setup') throw new Error("The draft hasn't started yet.");
+  if (draft.status === 'complete') throw new Error('The draft is over.');
+}
+
+// Sets up this season's draft. The order starts as the standings upside down (worst team first);
+// for a brand-new season with no games played yet, it uses the previous season's standings.
+// Admins can move teams around before starting.
+export function createDraft(db: LeagueData, input: { rounds: number; snake: boolean }): Draft {
+  const season = currentSeason(db);
+  if (season.status === 'complete') throw new Error('This season is already complete. Start the next season first.');
+  if (db.teams.length === 0) throw new Error('Add teams before setting up a draft.');
+  if (db.drafts.some((d) => d.seasonId === season.id)) throw new Error('This season already has a draft.');
+  if (!Number.isInteger(input.rounds) || input.rounds < 1 || input.rounds > MAX_DRAFT_ROUNDS) {
+    throw new Error(`Pick from 1 to ${MAX_DRAFT_ROUNDS} rounds.`);
+  }
+  const regular = db.games.filter((g) => g.seasonId === season.id && g.phase === 'regular');
+  const anyPlayed = regular.some((g) => g.status !== 'scheduled');
+  const prevSeason = db.seasons.length >= 2 ? db.seasons[db.seasons.length - 2] : null;
+  const basisGames =
+    !anyPlayed && prevSeason ? db.games.filter((g) => g.seasonId === prevSeason.id && g.phase === 'regular') : regular;
+  const order = computeStandings(db.teams, basisGames).map((r) => r.teamId).reverse();
+  const draft: Draft = {
+    id: `${season.id}-draft`, seasonId: season.id, status: 'setup', rounds: input.rounds, snake: input.snake,
+    order, pool: [], picks: [],
+  };
+  db.drafts.push(draft);
+  return draft;
+}
+
+// Removes a draft that hasn't started.
+export function deleteDraft(db: LeagueData) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  db.drafts = db.drafts.filter((d) => d !== draft);
+}
+
+// Adds a player to the pool by Roblox account, creating them if they're new to the league.
+export function addToDraftPool(db: LeagueData, input: { username: string; robloxUserId: number }): Player {
+  const draft = currentDraft(db);
+  if (draft.status === 'complete') throw new Error('The draft is over.');
+  let player = db.players.find((p) => p.robloxUserId === input.robloxUserId);
+  if (player) {
+    const existingId = player.id;
+    if (draft.pool.includes(existingId)) throw new Error(`${player.username} is already in the draft pool.`);
+    if (draft.picks.some((p) => p.playerId === existingId)) throw new Error(`${player.username} has already been drafted.`);
+    if (openEntry(db, existingId)) throw new Error(`${player.username} is already on a team.`);
+    player.username = input.username; // keep the latest Roblox username
+  } else {
+    const next = db.players.reduce((max, p) => Math.max(max, Number(p.id.replace(/\D/g, '')) || 0), 0) + 1;
+    player = { id: `player-${next}`, robloxUserId: input.robloxUserId, username: input.username };
+    db.players.push(player);
+  }
+  draft.pool.push(player.id);
+  return player;
+}
+
+export function removeFromDraftPool(db: LeagueData, playerId: string) {
+  const draft = currentDraft(db);
+  if (draft.status === 'complete') throw new Error('The draft is over.');
+  draft.pool = draft.pool.filter((id) => id !== playerId);
+}
+
+// Moves a team one spot earlier (-1) or later (+1) in the draft order.
+export function moveDraftTeam(db: LeagueData, teamId: string, by: -1 | 1) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  const from = draft.order.indexOf(teamId);
+  if (from === -1) throw new Error('That team is not in the draft.');
+  const to = from + by;
+  if (to < 0 || to >= draft.order.length) return;
+  [draft.order[from], draft.order[to]] = [draft.order[to], draft.order[from]];
+}
+
+export function startDraft(db: LeagueData) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  if (draft.pool.length === 0) throw new Error('Add players to the draft pool first.');
+  draft.status = 'live';
+}
+
+// The team on the clock takes this player: they join the team now and the pick is logged.
+export function makeDraftPick(db: LeagueData, playerId: string): Draft['picks'][number] {
+  const draft = currentDraft(db);
+  requireLive(draft);
+  const slot = onTheClock(draft);
+  if (!slot) throw new Error('Every pick has been made.');
+  if (!draft.pool.includes(playerId)) throw new Error('That player is not in the draft pool.');
+  const player = db.players.find((p) => p.id === playerId)!;
+  if (openEntry(db, playerId)) throw new Error(`${player.username} is already on a team. Remove them from the pool.`);
+
+  const week = currentSeason(db).currentWeek;
+  const pick = { ...slot, playerId };
+  draft.picks.push(pick);
+  draft.pool = draft.pool.filter((id) => id !== playerId);
+  db.roster.push({ seasonId: draft.seasonId, teamId: slot.teamId, playerId, fromWeek: week, toWeek: null });
+  addTransaction(db, { week, type: 'draft', playerId, fromTeamId: null, toTeamId: slot.teamId });
+  if (!onTheClock(draft)) draft.status = 'complete';
+  return pick;
+}
+
+// Takes back the last pick, as if it never happened.
+export function undoDraftPick(db: LeagueData) {
+  const draft = currentDraft(db);
+  if (draft.status === 'setup') throw new Error("The draft hasn't started yet.");
+  const pick = draft.picks[draft.picks.length - 1];
+  if (!pick) throw new Error('There are no picks to undo.');
+
+  const playerName = db.players.find((p) => p.id === pick.playerId)?.username ?? 'That player';
+  const rosterIndex = db.roster.findLastIndex(
+    (r) => r.seasonId === draft.seasonId && r.playerId === pick.playerId && r.teamId === pick.teamId && r.toWeek === null,
+  );
+  if (rosterIndex === -1) throw new Error(`Can't undo: ${playerName} has already been moved since being drafted.`);
+
+  const entry = db.roster[rosterIndex];
+  const seasonGames = new Map(db.games.filter((g) => g.seasonId === draft.seasonId).map((g) => [g.id, g]));
+  const playedSince = db.stats.some((s) => {
+    if (s.playerId !== pick.playerId || s.teamId !== pick.teamId) return false;
+    const g = seasonGames.get(s.gameId);
+    return g !== undefined && g.week >= entry.fromWeek;
+  });
+  if (playedSince) throw new Error(`Can't undo: ${playerName} already has game stats since being drafted.`);
+
+  draft.picks.pop();
+  db.roster.splice(rosterIndex, 1);
+  const txIndex = db.transactions.findLastIndex(
+    (t) => t.type === 'draft' && t.seasonId === draft.seasonId && t.playerId === pick.playerId && t.toTeamId === pick.teamId,
+  );
+  if (txIndex !== -1) db.transactions.splice(txIndex, 1);
+  if (!draft.pool.includes(pick.playerId)) draft.pool.push(pick.playerId);
+  draft.status = 'live';
+}
+
+// Ends the draft before every pick is made (for example, when the pool runs out).
+export function finishDraft(db: LeagueData) {
+  const draft = currentDraft(db);
+  requireLive(draft);
+  draft.status = 'complete';
 }

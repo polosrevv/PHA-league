@@ -22,6 +22,7 @@ export default function TransactionText({ tx, players, teams }: Props) {
   const who = <Link href={`/players/${tx.playerId}`}><strong>{player?.username ?? 'Unknown player'}</strong></Link>;
 
   if (tx.type === 'trade') return <>{who} traded from {teamLink(tx.fromTeamId)} to {teamLink(tx.toTeamId)}</>;
+  if (tx.type === 'draft') return <>{who} drafted by {teamLink(tx.toTeamId)}</>;
   if (tx.type === 'sign') return <>{who} signed with {teamLink(tx.toTeamId)}</>;
   return <>{who} released by {teamLink(tx.fromTeamId)}</>;
 }

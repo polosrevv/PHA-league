@@ -36,6 +36,7 @@
 /* Kinds of moves, each with its own badge color (the word on the badge says which). */
 .sign { background: color-mix(in srgb, var(--win) 16%, transparent); color: var(--win); }
 .release { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+.draft { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--text); }
 .trade { background: color-mix(in srgb, var(--brand-2) 16%, transparent); color: var(--link); }
 
 @media (max-width: 560px) {

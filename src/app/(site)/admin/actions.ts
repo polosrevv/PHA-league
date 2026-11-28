@@ -4,11 +4,13 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  addNews, addPlayoffGame, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer,
+  addNews, addPlayoffGame, addToDraftPool, createDraft, deleteDraft, finishDraft, makeDraftPick, moveDraftTeam,
+  removeFromDraftPool, startDraft, undoDraftPick, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer,
   removeAward, removeScheduledGame,
   resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
 } from '@/data/mutations';
 import { AWARDS, type AwardKey } from '@/lib/types';
+import type { LeagueData } from '@/data/fake/generate';
 import { readDB, updateDB } from '@/data/store';
 import { requireAdmin } from '@/lib/auth/current';
 import { parseExport } from '@/lib/exportParser';
@@ -236,4 +238,86 @@ export async function removeScheduledGameAction(form: FormData) {
   await requireAdmin();
   await updateDB((db) => removeScheduledGame(db, text(form, 'gameId')));
   revalidatePath('/', 'layout');
+}
+
+// ---------- the draft ----------
+
+// Runs a draft change; any rule it breaks comes back as a message for the form.
+async function draftChange(change: (db: LeagueData) => string | void): Promise<MessageState> {
+  await requireAdmin();
+  let ok: string | void;
+  try {
+    ok = await updateDB(change);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return ok ? { ok } : {};
+}
+
+export async function createDraftAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const rounds = Number(text(form, 'rounds'));
+  return draftChange((db) => {
+    createDraft(db, { rounds, snake: form.get('snake') === 'on' });
+  });
+}
+
+export async function addToDraftPoolAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const username = text(form, 'username');
+  if (!username) return { error: 'Enter a Roblox username.' };
+  const found = await lookupRobloxUser(username);
+  if (!found) return { error: `No Roblox account is called "${username}". Check the spelling.` };
+  return draftChange((db) => {
+    addToDraftPool(db, found);
+    return `Added ${found.username} to the pool.`;
+  });
+}
+
+export async function makeDraftPickAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const playerId = text(form, 'playerId');
+  if (!playerId) return { error: 'Pick a player.' };
+  return draftChange((db) => {
+    const pick = makeDraftPick(db, playerId);
+    const player = db.players.find((p) => p.id === pick.playerId)?.username ?? 'Player';
+    const team = db.teams.find((t) => t.id === pick.teamId)?.shortName ?? pick.teamId;
+    return `Pick #${pick.overall}: ${team} drafted ${player}.`;
+  });
+}
+
+export async function removeFromDraftPoolAction(form: FormData) {
+  const playerId = text(form, 'playerId');
+  if (!playerId) return;
+  await draftChange((db) => removeFromDraftPool(db, playerId));
+}
+
+export async function moveDraftTeamAction(form: FormData) {
+  const dir = text(form, 'by');
+  if (dir !== 'up' && dir !== 'down') return;
+  await draftChange((db) => moveDraftTeam(db, text(form, 'teamId'), dir === 'up' ? -1 : 1));
+}
+
+export async function startDraftAction(): Promise<MessageState> {
+  return draftChange((db) => {
+    startDraft(db);
+    return 'The draft is live.';
+  });
+}
+
+export async function undoDraftPickAction(): Promise<MessageState> {
+  return draftChange((db) => {
+    undoDraftPick(db);
+    return 'Last pick undone.';
+  });
+}
+
+export async function finishDraftAction(): Promise<MessageState> {
+  return draftChange((db) => {
+    finishDraft(db);
+    return 'Draft marked complete.';
+  });
+}
+
+export async function deleteDraftAction(): Promise<MessageState> {
+  return draftChange((db) => deleteDraft(db));
 }

@@ -1,17 +1,19 @@
 // The home page: the game of the week, this week in the league, and a way into everything.
-import Image from 'next/image';
 import Link from 'next/link';
 import { LEAGUE, PLAYOFF_TEAMS } from '@/config/league';
 import AccountButton from '@/components/AccountButton';
 import GameGrid from '@/components/GameGrid';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import SiteFooter from '@/components/SiteFooter';
+import SiteHeader from '@/components/SiteHeader';
 import StandingsTable from '@/components/StandingsTable';
 import TeamLogo from '@/components/TeamLogo';
 import TransactionText from '@/components/TransactionText';
 import {
-  getGames, getNews, getPlayers, getRoster, getSeason, getSeasonStats, getTeams, getTeamsOfTheWeek, getTransactions,
+  getDraft, getGames, getNews, getPlayers, getRoster, getSeason, getSeasonStats, getTeams, getTeamsOfTheWeek,
+  getTransactions,
 } from '@/data/repo';
+import { onTheClock } from '@/lib/draft';
 import { fmtAvg, fmtDate, fmtRecord } from '@/lib/format';
 import { getAvatars } from '@/lib/roblox';
 import { currentTeamId, groupByPlayer } from '@/lib/roster';
@@ -30,7 +32,8 @@ const DIRECTORY = [
   { href: '/players', title: 'Player stats', text: 'Averages for every player, sortable by any stat.' },
   { href: '/teams', title: 'Teams', text: 'Rosters, results and team stats for all 30 teams.' },
   { href: '/playoffs', title: 'Playoffs', text: `The bracket for the top ${PLAYOFF_TEAMS} teams.` },
-  { href: '/transactions', title: 'Transactions', text: 'Signings, releases and trades, newest first.' },
+  { href: '/draft', title: 'Draft', text: 'Draft order, every pick by round and who is on the clock.' },
+  { href: '/transactions', title: 'Transactions', text: 'Draft picks, signings, releases and trades, newest first.' },
   { href: '/totw', title: 'Team of the Week', text: 'The pick for every week this season.' },
   { href: '/seasons', title: 'Past seasons', text: 'Champions, final standings and stat leaders.' },
 ];
@@ -39,17 +42,19 @@ const PLAYOFF_ROUNDS = ['Quarterfinals', 'Semifinals', 'Final'];
 
 export default async function Home() {
   const season = await getSeason();
-  const [teams, games, players, stats, roster, totw, transactions] = season
+  const [teams, games, players, stats, roster, totw, transactions, draft] = season
     ? await Promise.all([
         getTeams(), getGames(season.id), getPlayers(), getSeasonStats(season.id), getRoster(season.id),
-        getTeamsOfTheWeek(season.id), getTransactions(season.id),
+        getTeamsOfTheWeek(season.id), getTransactions(season.id), getDraft(season.id),
       ])
-    : [await getTeams(), [], await getPlayers(), [], [], [], []];
+    : [await getTeams(), [], await getPlayers(), [], [], [], [], null];
 
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerById = new Map(players.map((p) => [p.id, p]));
   const standings = computeStandings(teams, games);
   const rowByTeam = new Map(standings.map((r) => [r.teamId, r]));
+  const draftClock = draft?.status === 'live' ? onTheClock(draft) : null;
+  const draftClockTeam = draftClock ? teamById.get(draftClock.teamId) : undefined;
 
   const thisWeek = season ? games.filter((g) => g.week === season.currentWeek) : [];
   const lastWeek = season ? games.filter((g) => g.week === season.currentWeek - 1) : [];
@@ -76,21 +81,9 @@ export default async function Home() {
 
   return (
     <div className={styles.page}>
+      <SiteHeader account={<AccountButton />} />
       {/* ---------- top: game of the week ---------- */}
       <header className={styles.hero}>
-        <nav className={styles.topbar} aria-label="Main">
-          <Link href="/" className={styles.brand}>
-            <Image src="/logo.png" alt="" width={36} height={36} className={styles.roundLogo} />
-            {LEAGUE.shortName}
-          </Link>
-          <div className={styles.topLinks}>
-            <Link href="/standings">Standings</Link>
-            <Link href="/schedule">Schedule</Link>
-            <Link href="/players">Players</Link>
-            <AccountButton />
-          </div>
-        </nav>
-
         {gotw && gotwHome && gotwAway ? (
           <section className={styles.matchup} aria-label="Game of the week">
             <p className={styles.matchupLabel}>
@@ -201,6 +194,26 @@ export default async function Home() {
       )}
 
       <main className={styles.main}>
+        {/* ---------- live draft ---------- */}
+        {draft?.status === 'live' && draftClock && draftClockTeam && (
+          <section className={styles.section}>
+            <Link
+              href="/draft"
+              className={styles.draftLive}
+              style={{ '--team': draftClockTeam.color } as React.CSSProperties}
+            >
+              <TeamLogo team={draftClockTeam} size={48} />
+              <div className={styles.draftLiveText}>
+                <span className={styles.draftLiveLabel}>
+                  Season {season?.number} draft is live · Round {draftClock.round}, pick {draftClock.pick}
+                </span>
+                <strong>On the clock: {draftClockTeam.name}</strong>
+              </div>
+              <span className={styles.draftLiveLink}>Watch draft board →</span>
+            </Link>
+          </section>
+        )}
+
         {/* ---------- this week ---------- */}
         {season && (
           <section className={styles.section}>

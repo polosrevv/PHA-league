@@ -17,6 +17,7 @@ const PAGES: { path: string; label: string; icon: IconName }[] = [
   { path: '/compare', label: 'Compare', icon: 'standings' },
   { path: '/teams', label: 'Teams', icon: 'teams' },
   { path: '/playoffs', label: 'Playoffs', icon: 'bracket' },
+  { path: '/draft', label: 'Draft', icon: 'star' },
   { path: '/news', label: 'News', icon: 'calendar' },
   { path: '/transactions', label: 'Transactions', icon: 'swap' },
   { path: '/totw', label: 'Team of the Week', icon: 'trophy' },

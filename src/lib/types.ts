@@ -81,7 +81,7 @@ export type Transaction = {
   id: string;
   seasonId: string;
   week: number;
-  type: 'sign' | 'release' | 'trade';
+  type: 'sign' | 'release' | 'trade' | 'draft';
   playerId: string;
   fromTeamId: string | null;
   toTeamId: string | null;
@@ -120,4 +120,22 @@ export type PlayoffSeries = {
   topWins: number;
   bottomWins: number;
   winnerId: string | null;
+};
+
+// One pick in a draft. "overall" counts from 1 across the whole draft; "pick" counts within the round.
+export type DraftSlot = { overall: number; round: number; pick: number; teamId: string };
+export type DraftPick = DraftSlot & { playerId: string };
+
+// A season's draft. Admins set it up (rounds, order, the pool of players to pick from),
+// start it, then enter each pick; every pick puts that player on the team.
+// In a snake draft every other round runs backwards, so the last team in round 1 picks first in round 2.
+export type Draft = {
+  id: string;
+  seasonId: string;
+  status: 'setup' | 'live' | 'complete';
+  rounds: number;
+  snake: boolean;
+  order: string[]; // team ids, first pick first
+  pool: string[]; // player ids still available
+  picks: DraftPick[];
 };

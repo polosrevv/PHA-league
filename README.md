@@ -40,6 +40,7 @@ The test login only works in development mode on localhost. It never works on th
 | Schedule | Add or remove the week's matchups |
 | Season and playoffs | Start the playoffs, enter each series game, crown the champion, start the next season |
 | Rosters | Sign (by Roblox username), trade and release players |
+| Draft | Set up the season draft (rounds, snake or straight order), fill the player pool, start it, enter each pick, undo the last pick |
 | Team of the Week | Pick a team for each week |
 | News | Write and delete posts |
 | Awards | MVP, DPOY, ROY, MIP, Sixth Man, Finals MVP |

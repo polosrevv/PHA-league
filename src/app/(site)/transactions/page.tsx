@@ -12,7 +12,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = { title: 'Transactions' };
 
 // The word on each move's badge.
-const LABEL: Record<Transaction['type'], string> = { sign: 'Signed', release: 'Released', trade: 'Traded' };
+const LABEL: Record<Transaction['type'], string> = { sign: 'Signed', release: 'Released', trade: 'Traded', draft: 'Drafted' };
 
 export default async function TransactionsPage(props: PageProps<'/transactions'>) {
   const { season } = await resolveSeason(props.searchParams);
@@ -24,7 +24,11 @@ export default async function TransactionsPage(props: PageProps<'/transactions'>
   ]);
   const playerById = new Map(players.map((p) => [p.id, p]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
-  const avatars = await getAvatars(transactions.map((t) => playerById.get(t.playerId)?.robloxUserId ?? 0));
+  const avatars = await getAvatars(
+    transactions
+      .map((t) => playerById.get(t.playerId)?.robloxUserId)
+      .filter((id): id is number => typeof id === 'number' && id > 0),
+  );
   // Newest week first.
   const weeks = [...new Set(transactions.map((t) => t.week))].sort((a, b) => b - a);
 
@@ -32,7 +36,7 @@ export default async function TransactionsPage(props: PageProps<'/transactions'>
     <>
       <PageHeader
         title="Transactions"
-        description="Signings, releases and trades, newest first."
+        description="Draft picks, signings, releases and trades, newest first."
         actions={<SeasonSelect seasons={seasons} current={season.number} />}
       />
       {weeks.length === 0 && <p className="empty card">No transactions yet this season.</p>}

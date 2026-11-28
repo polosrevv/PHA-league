@@ -1,0 +1,105 @@
+/* The team on the clock, in its own color. */
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--team);
+}
+.clockLabel {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.clockTeam {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.clockTeam a { color: var(--text); }
+.done { margin: 0 0 28px; font-weight: 600; }
+
+.round { margin-bottom: 32px; }
+.round h2 { margin-bottom: 12px; }
+.reversed {
+  font-family: var(--font);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: none;
+  color: var(--muted);
+}
+
+/* One tile per pick: number, team, then the player taken. */
+.board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.spot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px 8px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--team);
+  border-radius: var(--radius);
+}
+.open { background: transparent; border-style: dashed; border-left-style: solid; }
+.now {
+  border-color: var(--gold);
+  border-left-color: var(--team);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.number {
+  width: 40px;
+  flex: none;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+.team {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 120px;
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); }
+.player strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pool { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pool li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 600;
+}
+.pool li a:hover { text-decoration: none; border-color: var(--brand-2); }

@@ -28,6 +28,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: 'More',
     links: [
       { href: '/news', label: 'News' },
+      { href: '/draft', label: 'Draft' },
       { href: '/transactions', label: 'Transactions' },
       { href: '/account', label: 'Link your Roblox account' },
     ],

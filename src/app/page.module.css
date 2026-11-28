@@ -1,38 +1,10 @@
-.page { overflow-x: hidden; }
+.page { overflow-x: clip; }
 
 /* =====================================================================
    Top of the page: arena purple, the game of the week as a broadcast
    matchup graphic, then the league intro.
    ===================================================================== */
 .hero { background: var(--brand); color: #fff; }
-.topbar {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 14px var(--gutter);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-style: italic;
-  font-size: 1.6rem;
-}
-.brand:hover { text-decoration: none; }
-.roundLogo { border-radius: 50%; }
-.topLinks { display: flex; align-items: center; gap: 18px; }
-.topLinks > a:not([class]) { color: #e2d3ee; font-weight: 600; }
-.topLinks > a:not([class]):hover { color: #fff; }
-@media (max-width: 600px) {
-  .topLinks > a:not([class]) { display: none; }
-}
-
 /* ---------- game of the week ---------- */
 .matchup { max-width: var(--max); margin: 0 auto; padding: 18px var(--gutter) 0; }
 .matchupLabel {
@@ -357,3 +329,21 @@
 .newsItem time { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 .newsItem strong { font-size: 1.1rem; }
 .newsItem span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.draftLive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 16px 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  border-left: 6px solid var(--team);
+  border-radius: var(--radius);
+}
+.draftLive:hover { text-decoration: none; border-color: var(--brand-2); border-left-color: var(--team); }
+.draftLiveText { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
+.draftLiveLabel { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.draftLiveText strong { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 1.45rem; line-height: 1.1; }
+.draftLiveLink { font-weight: 700; color: var(--link); }
