@@ -101,9 +101,10 @@ export async function forfeitGame(form: FormData) {
 
 export async function clearGame(form: FormData) {
   await requireAdmin();
-  await updateDB((db) => resetGame(db, text(form, 'gameId')));
+  const gameId = text(form, 'gameId');
+  await updateDB((db) => resetGame(db, gameId));
   revalidatePath('/', 'layout');
-  redirect(`/admin/games/${text(form, 'gameId')}`);
+  redirect(`/admin/games/${encodeURIComponent(gameId)}`);
 }
 
 export type MessageState = { ok?: string; error?: string };

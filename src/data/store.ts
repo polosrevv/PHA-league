@@ -44,13 +44,15 @@ function fileBackend(): Backend {
   const file = process.env.LEAGUE_DB_PATH ?? path.join(process.cwd(), 'data', 'league.json');
   let cached: { data: LeagueData; mtime: number } | null = null;
   const read = () => {
-    if (!fs.existsSync(file)) {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ file)) {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, JSON.stringify(seed()));
     }
     // Re-read only when the file changed since last time.
-    const mtime = fs.statSync(file).mtimeMs;
-    if (!cached || cached.mtime !== mtime) cached = { data: JSON.parse(fs.readFileSync(file, 'utf8')), mtime };
+    const mtime = fs.statSync(/*turbopackIgnore: true*/ file).mtimeMs;
+    if (!cached || cached.mtime !== mtime) {
+      cached = { data: JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, 'utf8')), mtime };
+    }
     return cached.data;
   };
   return {
@@ -61,6 +63,7 @@ function fileBackend(): Backend {
       const copy = structuredClone(read());
       const result = change(copy);
       fs.writeFileSync(file, JSON.stringify(copy));
+      cached = { data: copy, mtime: fs.statSync(/*turbopackIgnore: true*/ file).mtimeMs };
       return result;
     },
   };
@@ -71,19 +74,23 @@ function pickBackend(): Backend {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (url && key) return createSupabaseBackend({ url, key, seed });
-  if (process.env.NODE_ENV === 'production' && process.env.VERCEL) {
-    // A hosted site can't keep changes in a file, so refuse to start silently losing them.
+  const hosted = Boolean(process.env.VERCEL || process.env.RENDER);
+  if (process.env.NODE_ENV === 'production' && hosted && !process.env.LEAGUE_DB_PATH) {
+    // Hosted containers wipe local files on restart/deploy, so refuse to start silently losing data.
     throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY: the live site needs a database.');
   }
   return fileBackend();
 }
 
-const backend = pickBackend();
+let backend: Backend | null = null;
+function getBackend(): Backend {
+  return (backend ??= pickBackend());
+}
 
 // cache() means one page load reads the data once, even if many parts of the page ask for it.
-export const readDB = cache(async (): Promise<LeagueData> => withDefaults(await backend.read()));
+export const readDB = cache(async (): Promise<LeagueData> => withDefaults(await getBackend().read()));
 
 // Runs a change on the latest data and saves it. If the change throws, nothing is saved.
 export function updateDB<T>(change: (db: LeagueData) => T): Promise<T> {
-  return backend.update((db) => change(withDefaults(db)));
+  return getBackend().update((db) => change(withDefaults(db)));
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { publicOrigin } from '@/lib/auth/origin';
 import { challengeFor, createVerifier, randomState } from '@/lib/auth/pkce';
 import { buildAuthorizeUrl, parseUserInfo } from '@/lib/auth/robloxOAuth';
 import { readSession, signSession } from '@/lib/auth/session';
@@ -83,5 +84,51 @@ describe('Roblox OAuth', () => {
     expect(parseUserInfo({ preferred_username: 'x' })).toBeNull();
     expect(parseUserInfo({ sub: 'abc', preferred_username: 'x' })).toBeNull();
     expect(parseUserInfo(null)).toBeNull();
+  });
+});
+
+describe('publicOrigin', () => {
+  it('prefers SITE_URL over proxy headers in production, ignoring localhost SITE_URL', () => {
+    expect(
+      publicOrigin({
+        requestUrl: 'http://0.0.0.0:10000/auth/roblox/callback',
+        nodeEnv: 'production',
+        siteUrl: 'https://phaleague.com/extra',
+        renderUrl: 'https://pha.onrender.com',
+        forwardedHost: 'evil.com',
+        forwardedProto: 'http',
+      }),
+    ).toBe('https://phaleague.com');
+
+    expect(
+      publicOrigin({
+        requestUrl: 'http://0.0.0.0:10000/auth/logout',
+        nodeEnv: 'production',
+        siteUrl: 'http://localhost:3000',
+        renderUrl: 'https://pha.onrender.com',
+      }),
+    ).toBe('https://pha.onrender.com');
+  });
+
+  it('falls back to forwarded headers in production and ignores 0.0.0.0', () => {
+    expect(
+      publicOrigin({
+        requestUrl: 'http://localhost:10000/auth/logout',
+        nodeEnv: 'production',
+        forwardedProto: 'https',
+        forwardedHost: 'custom.example.com',
+        host: '0.0.0.0:10000',
+      }),
+    ).toBe('https://custom.example.com');
+  });
+
+  it('preserves local dev host and port', () => {
+    expect(
+      publicOrigin({
+        requestUrl: 'http://localhost:3001/auth/logout',
+        nodeEnv: 'development',
+        siteUrl: 'http://localhost:3000',
+      }),
+    ).toBe('http://localhost:3001');
   });
 });

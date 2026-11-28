@@ -1,7 +1,7 @@
 // Posts a message to the league's Discord scores channel through a channel webhook.
 // If Discord is down or no webhook is set, the game still saves; the post is just skipped.
 export function siteUrl(): string {
-  return (process.env.SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+  return (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
 }
 
 export async function postToDiscord(payload: object): Promise<void> {

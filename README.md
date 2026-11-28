@@ -50,9 +50,12 @@ Admins are the Roblox user ids in `ADMIN_ROBLOX_IDS`, and must have signed in wi
 ## Going live
 
 1. **Supabase:** create a project, run `supabase/schema.sql` in its SQL editor, then set `SUPABASE_URL`
-   and `SUPABASE_SECRET_KEY`. The live site refuses to run on Vercel without these.
-2. **Vercel:** import the GitHub repo and add the same environment variables, plus `SESSION_SECRET`
-   and `SITE_URL`.
+   and `SUPABASE_SECRET_KEY`. The live site refuses to run on Render or Vercel without these.
+2. **Hosting (Render or Vercel):**
+   - On **Render**: create a Node Web Service with Build Command `npm ci && npm run build`, Start Command
+     `npm run start`, and Health Check Path `/api/health`.
+   - Set environment variables: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SESSION_SECRET` (32+ random chars),
+     `ADMIN_ROBLOX_IDS`, `SITE_URL` (`https://<your-domain>`), and never set `DEV_LOGIN_ROBLOX_ID`.
 3. **Roblox login:** an ID-verified account registers an OAuth app (scopes `openid profile`), adds
    `https://<site>/auth/roblox/callback` as a redirect URL, and sets `ROBLOX_CLIENT_ID`,
    `ROBLOX_CLIENT_SECRET` and `ROBLOX_REDIRECT_URI`. Only 10 users can link until Roblox reviews the

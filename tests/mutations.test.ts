@@ -165,4 +165,13 @@ describe('schedule editing', () => {
     const played = db.games.find((g) => g.status === 'final')!;
     expect(() => removeScheduledGame(db, played.id)).toThrow(/result/);
   });
+
+  it('refuses overwriting a finished game without resetting it first', () => {
+    const db = fresh();
+    const played = db.games.find((g) => g.status === 'final')!;
+    expect(() => applyGameResult(db, played.id, { homeScore: 10, awayScore: 5, potgPlayerId: db.players[0].id, lines: [] })).toThrow(
+      /already has a result/,
+    );
+    expect(() => recordForfeit(db, played.id, played.homeTeamId)).toThrow(/already has a result/);
+  });
 });

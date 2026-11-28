@@ -38,6 +38,8 @@ export function applyGameResult(
   result: { lines: PlayerGameStats[]; homeScore: number; awayScore: number; potgPlayerId: string },
 ) {
   const game = findGame(db, gameId);
+  if (game.status !== 'scheduled') throw new Error('This game already has a result. Clear it first.');
+  if (result.homeScore === result.awayScore) throw new Error('A game cannot end in a tie.');
   db.stats = db.stats.filter((s) => s.gameId !== gameId).concat(result.lines);
   Object.assign(game, {
     status: 'final',
@@ -51,6 +53,7 @@ export function applyGameResult(
 
 export function recordForfeit(db: LeagueData, gameId: string, forfeitTeamId: string) {
   const game = findGame(db, gameId);
+  if (game.status !== 'scheduled') throw new Error('This game already has a result. Clear it first.');
   if (forfeitTeamId !== game.homeTeamId && forfeitTeamId !== game.awayTeamId) throw new Error('That team is not in this game.');
   db.stats = db.stats.filter((s) => s.gameId !== gameId);
   Object.assign(game, { status: 'forfeit', homeScore: null, awayScore: null, forfeitTeamId, potgPlayerId: null });
@@ -118,7 +121,9 @@ export function addNews(db: LeagueData, input: { title: string; body: string; da
   const title = input.title.trim();
   const body = input.body.trim();
   if (!title) throw new Error('Give the post a title.');
+  if (title.length > 200) throw new Error('Keep the title under 200 characters.');
   if (!body) throw new Error('Write some text for the post.');
+  if (body.length > 20_000) throw new Error('Keep the post under 20,000 characters.');
   const next = db.news.reduce((max, n) => Math.max(max, Number(n.id.replace(/\D/g, '')) || 0), 0) + 1;
   const item = { id: `news-${next}`, seasonId: currentSeason(db).id, date: input.date, title, body };
   db.news.unshift(item); // newest first
@@ -270,6 +275,7 @@ export function addPlayoffGame(db: LeagueData, seriesId: string): Game {
 // Adds a regular-season game to a week of the current season's schedule.
 export function addScheduledGame(db: LeagueData, week: number, homeTeamId: string, awayTeamId: string): Game {
   const season = currentSeason(db);
+  if (season.status !== 'regular') throw new Error('The regular season is already over.');
   if (!Number.isInteger(week) || week < 1 || week > season.totalWeeks) throw new Error(`Pick a week from 1 to ${season.totalWeeks}.`);
   requireTeam(db, homeTeamId);
   requireTeam(db, awayTeamId);

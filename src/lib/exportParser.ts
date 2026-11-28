@@ -34,7 +34,7 @@ function readSide(side: 'Home' | 'Away', raw: unknown, errors: string[]): Record
       const value = rawStats[field];
       if (value === undefined) {
         errors.push(`${side} player ${username} is missing ${field}.`);
-      } else if (typeof value !== 'number' || !Number.isInteger(value)) {
+      } else if (typeof value !== 'number' || !Number.isInteger(value) || (field !== 'PlusMinus' && value < 0)) {
         errors.push(`${side} player ${username} has a bad ${field} value: ${JSON.stringify(value)}.`);
       } else {
         line[field] = value;

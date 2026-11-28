@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { adminSessionFresh, isAdmin, parseAdminIds } from './admin';
+import { publicOrigin } from './origin';
 import { getOAuthConfig } from './robloxOAuth';
 import { readSession, type SessionUser } from './session';
 
@@ -56,3 +57,17 @@ export const cookieOptions = {
   secure: process.env.NODE_ENV === 'production', // HTTPS only on the real site
   path: '/',
 };
+
+// Builds a redirect URL using the site's real public origin (safe behind Render/reverse proxies).
+export function redirectUrl(request: Request, path: string): URL {
+  const origin = publicOrigin({
+    requestUrl: request.url,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl: process.env.SITE_URL,
+    renderUrl: process.env.RENDER_EXTERNAL_URL,
+    forwardedProto: request.headers.get('x-forwarded-proto'),
+    forwardedHost: request.headers.get('x-forwarded-host'),
+    host: request.headers.get('host'),
+  });
+  return new URL(path, origin);
+}

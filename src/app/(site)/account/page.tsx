@@ -101,8 +101,7 @@ export default async function AccountPage(props: PageProps<'/account'>) {
           </a>
         ) : (
           <p className={styles.note}>
-            Linking isn&apos;t switched on yet. A league admin needs to register the site with Roblox and add its keys
-            (see <code>.env.example</code>).
+            Linking isn&apos;t switched on yet. A league admin needs to finish setting it up.
           </p>
         )}
         {devLogin}

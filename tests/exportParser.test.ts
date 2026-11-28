@@ -67,4 +67,9 @@ describe('parseExport', () => {
   it('ignores unknown extra fields', () => {
     expect(parseExport(withHomeStats((s) => (s.Dunks = 5))).ok).toBe(true);
   });
+
+  it('rejects negative counting stats while allowing negative PlusMinus', () => {
+    expect(errorsOf(withHomeStats((s) => (s.Assists = -1))).join(' ')).toMatch(/Assists/);
+    expect(parseExport(withHomeStats((s) => (s.PlusMinus = -12))).ok).toBe(true);
+  });
 });

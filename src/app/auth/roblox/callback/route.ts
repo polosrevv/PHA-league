@@ -1,12 +1,12 @@
 // Step 2 of linking: Roblox sends the player back here with a one-time code.
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import { LOGIN_COOKIE, SESSION_COOKIE, cookieOptions, sessionSecret } from '@/lib/auth/current';
+import { LOGIN_COOKIE, SESSION_COOKIE, cookieOptions, redirectUrl, sessionSecret } from '@/lib/auth/current';
 import { finishLogin, getOAuthConfig } from '@/lib/auth/robloxOAuth';
 import { signSession } from '@/lib/auth/session';
 
 export async function GET(request: NextRequest) {
-  const back = (error: string) => NextResponse.redirect(new URL(`/account?error=${error}`, request.url));
+  const back = (error: string) => NextResponse.redirect(redirectUrl(request, `/account?error=${error}`));
   const config = getOAuthConfig();
   const secret = sessionSecret();
   if (!config || !secret) return back('not-set-up');
@@ -34,5 +34,5 @@ export async function GET(request: NextRequest) {
   if (!user) return back('roblox');
 
   store.set(SESSION_COOKIE, signSession(user, secret), { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 });
-  return NextResponse.redirect(new URL('/account?linked=1', request.url));
+  return NextResponse.redirect(redirectUrl(request, '/account?linked=1'));
 }
