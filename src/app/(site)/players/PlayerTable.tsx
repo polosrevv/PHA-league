@@ -114,7 +114,7 @@ export default function PlayerTable({ rows }: { rows: PlayerRow[] }) {
                   <span className="cell-team" title={row.teamName}>
                     {row.teamLogo && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={row.teamLogo} alt="" width={22} height={22} loading="lazy" />
+                      <img src={row.teamLogo} alt="" width={22} height={22} loading="lazy" className="team-logo" />
                     )}
                     {row.teamAbbrev}
                   </span>

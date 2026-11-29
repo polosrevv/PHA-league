@@ -20,13 +20,11 @@ export default async function DraftPage(props: PageProps<'/draft'>) {
   const header = (description: string) => (
     <PageHeader title="Draft" description={description} actions={<SeasonSelect seasons={seasons} current={season.number} />} />
   );
-  if (!draft || draft.status === 'setup') {
+  if (!draft) {
     return (
       <>
         {header(`Season ${season.number}`)}
-        <p className="empty card">
-          {draft ? 'The draft is being set up. Check back when it starts.' : `There is no draft for season ${season.number}.`}
-        </p>
+        <p className="empty card">There is no draft for season {season.number}.</p>
       </>
     );
   }
@@ -50,11 +48,13 @@ export default async function DraftPage(props: PageProps<'/draft'>) {
   return (
     <>
       {header(
-        `Season ${season.number}: ${draft.rounds} ${draft.rounds === 1 ? 'round' : 'rounds'}, ` +
-          `${draft.snake ? 'snake order' : 'same order every round'}.`,
+        `Season ${season.number}: ${draft.order.length} teams, ${draft.rounds} ${draft.rounds === 1 ? 'round' : 'rounds'}, ` +
+          `${draft.snake ? 'snake order' : 'same order every round'} (${slots.length} picks).`,
       )}
 
-      {clock && clockTeam ? (
+      {draft.status === 'setup' ? (
+        <p className={styles.done}>Draft order is set — waiting to start.</p>
+      ) : clock && clockTeam ? (
         <div className={styles.clock} style={{ '--team': clockTeam.color } as React.CSSProperties}>
           <TeamLogo team={clockTeam} size={52} />
           <div>
@@ -117,9 +117,9 @@ export default async function DraftPage(props: PageProps<'/draft'>) {
         );
       })}
 
-      {draft.status === 'live' && (
+      {(draft.status === 'live' || (draft.status === 'setup' && pool.length > 0)) && (
         <section className={styles.round}>
-          <h2>Still available ({pool.length})</h2>
+          <h2>{draft.status === 'setup' ? `Draft pool (${pool.length})` : `Still available (${pool.length})`}</h2>
           {pool.length === 0 ? (
             <p className="empty card">Everyone in the pool has been picked.</p>
           ) : (

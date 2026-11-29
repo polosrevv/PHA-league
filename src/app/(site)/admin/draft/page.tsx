@@ -3,9 +3,11 @@ import TeamLogo from '@/components/TeamLogo';
 import { getDraft, getPlayers, getSeason, getTeams } from '@/data/repo';
 import { onTheClock } from '@/lib/draft';
 import type { Player } from '@/lib/types';
-import { moveDraftTeamAction, removeFromDraftPoolAction } from '../actions';
+import { moveDraftTeamAction, removeDraftTeamAction, removeFromDraftPoolAction } from '../actions';
 import styles from '../admin.module.css';
-import { AddToPoolForm, CreateDraftForm, DraftActions, MakePickForm } from './DraftForms';
+import {
+  AddDraftTeamForm, AddToPoolForm, CreateDraftForm, DraftActions, DraftSettingsForm, MakePickForm, SetDraftOrderForm,
+} from './DraftForms';
 
 // Run this season's draft: set it up, fill the pool, set the order, then enter each pick.
 // Every pick puts the player on the team straight away and shows up in transactions.
@@ -25,7 +27,7 @@ export default async function AdminDraft() {
         ) : (
           <>
             <p className="muted">
-              The order starts with the worst record picking first. You can change it before the draft starts.
+              The order starts with the worst record picking first, or you can paste your own list below.
             </p>
             <CreateDraftForm />
           </>
@@ -40,6 +42,11 @@ export default async function AdminDraft() {
     .map((id) => playerById.get(id))
     .filter((p): p is Player => Boolean(p))
     .sort((a, b) => a.username.localeCompare(b.username));
+  const inDraft = new Set(draft.order);
+  const missingTeams = teams
+    .filter((t) => !inDraft.has(t.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((t) => ({ id: t.id, name: t.name }));
   const slot = onTheClock(draft);
   const clockTeam = slot ? teamById.get(slot.teamId) : undefined;
   const totalPicks = draft.rounds * draft.order.length;
@@ -53,12 +60,14 @@ export default async function AdminDraft() {
             Season {season.number} draft: {statusText}
           </h3>
           <span className="muted">
-            {draft.rounds} {draft.rounds === 1 ? 'round' : 'rounds'}, {draft.snake ? 'snake order' : 'same order every round'},{' '}
-            {draft.picks.length} of {totalPicks} picks made. <Link href="/draft">See the public draft board</Link>
+            {draft.order.length} teams · {draft.rounds} {draft.rounds === 1 ? 'round' : 'rounds'},{' '}
+            {draft.snake ? 'snake order' : 'same order every round'}, {draft.picks.length} of {totalPicks} picks made.{' '}
+            <Link href="/draft">See the public draft board</Link>
           </span>
         </div>
+        {draft.status === 'setup' && <DraftSettingsForm rounds={draft.rounds} snake={draft.snake} />}
         {draft.status === 'setup' && pool.length === 0 && (
-          <p className="muted" style={{ margin: '8px 0 0' }}>
+          <p className="muted" style={{ margin: '10px 0 0' }}>
             Add at least one player to the pool before starting.
           </p>
         )}
@@ -113,31 +122,47 @@ export default async function AdminDraft() {
         </section>
 
         <section className={styles.panel}>
-          <h3 style={{ marginTop: 0 }}>{draft.status === 'setup' ? 'Round 1 order' : 'Picks'}</h3>
+          <h3 style={{ marginTop: 0 }}>
+            {draft.status === 'setup' ? `Round 1 order (${draft.order.length} teams)` : 'Picks'}
+          </h3>
           {draft.status === 'setup' ? (
-            <ol className={styles.games} style={{ marginTop: 14 }}>
-              {draft.order.map((teamId, i) => {
-                const team = teamById.get(teamId);
-                if (!team) return null;
-                return (
-                  <li key={teamId}>
-                    <span className={styles.matchup} style={{ minWidth: 0 }}>
-                      <span className="muted" style={{ width: 24 }}>{i + 1}</span>
-                      <TeamLogo team={team} size={22} /> {team.name}
-                    </span>
-                    <form action={moveDraftTeamAction} className={styles.row} style={{ gap: 6 }}>
-                      <input type="hidden" name="teamId" value={teamId} />
-                      <button type="submit" name="by" value="up" className={styles.ghost} disabled={i === 0} aria-label={`Move ${team.shortName} up`}>
-                        ↑
-                      </button>
-                      <button type="submit" name="by" value="down" className={styles.ghost} disabled={i === draft.order.length - 1} aria-label={`Move ${team.shortName} down`}>
-                        ↓
-                      </button>
-                    </form>
-                  </li>
-                );
-              })}
-            </ol>
+            <>
+              <SetDraftOrderForm />
+              <ol className={styles.games} style={{ marginTop: 14 }}>
+                {draft.order.map((teamId, i) => {
+                  const team = teamById.get(teamId);
+                  if (!team) return null;
+                  return (
+                    <li key={teamId}>
+                      <span className={styles.matchup} style={{ minWidth: 0 }}>
+                        <span className="muted" style={{ width: 24 }}>{i + 1}</span>
+                        <TeamLogo team={team} size={22} /> {team.name}
+                      </span>
+                      <div className={styles.row} style={{ gap: 6 }}>
+                        <form action={moveDraftTeamAction} className={styles.row} style={{ gap: 6 }}>
+                          <input type="hidden" name="teamId" value={teamId} />
+                          <button type="submit" name="by" value="up" className={styles.ghost} disabled={i === 0} aria-label={`Move ${team.shortName} up`}>
+                            ↑
+                          </button>
+                          <button type="submit" name="by" value="down" className={styles.ghost} disabled={i === draft.order.length - 1} aria-label={`Move ${team.shortName} down`}>
+                            ↓
+                          </button>
+                        </form>
+                        {draft.order.length > 1 && (
+                          <form action={removeDraftTeamAction}>
+                            <input type="hidden" name="teamId" value={teamId} />
+                            <button type="submit" className={styles.danger} aria-label={`Remove ${team.shortName} from draft`}>
+                              Remove
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <AddDraftTeamForm teams={missingTeams} />
+            </>
           ) : (
             <ol className={styles.games} style={{ marginTop: 14 }}>
               {[...draft.picks].reverse().map((p) => {

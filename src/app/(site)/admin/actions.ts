@@ -4,11 +4,12 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  addNews, addPlayoffGame, addToDraftPool, createDraft, deleteDraft, finishDraft, makeDraftPick, moveDraftTeam,
-  removeFromDraftPool, startDraft, undoDraftPick, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer,
-  removeAward, removeScheduledGame,
-  resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
+  addDraftTeam, addNews, addPlayoffGame, addToDraftPool, createDraft, deleteDraft, finishDraft, makeDraftPick,
+  moveDraftTeam, removeDraftTeam, removeFromDraftPool, setDraftOrder, startDraft, undoDraftPick, addScheduledGame,
+  advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame,
+  setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer, updateDraftSettings,
 } from '@/data/mutations';
+import { parseDraftOrder } from '@/lib/draft';
 import { AWARDS, type AwardKey } from '@/lib/types';
 import type { LeagueData } from '@/data/fake/generate';
 import { readDB, updateDB } from '@/data/store';
@@ -258,9 +259,50 @@ async function draftChange(change: (db: LeagueData) => string | void): Promise<M
 
 export async function createDraftAction(_prev: MessageState, form: FormData): Promise<MessageState> {
   const rounds = Number(text(form, 'rounds'));
+  const orderText = text(form, 'orderText');
   return draftChange((db) => {
-    createDraft(db, { rounds, snake: form.get('snake') === 'on' });
+    let order: string[] | undefined;
+    if (orderText) {
+      const parsed = parseDraftOrder(orderText, db.teams);
+      if (!parsed.ok) throw new Error(parsed.error);
+      order = parsed.order;
+    }
+    createDraft(db, { rounds, snake: form.get('snake') === 'on', order });
   });
+}
+
+export async function updateDraftSettingsAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const rounds = Number(text(form, 'rounds'));
+  return draftChange((db) => {
+    updateDraftSettings(db, { rounds, snake: form.get('snake') === 'on' });
+    return 'Updated draft settings.';
+  });
+}
+
+export async function setDraftOrderAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const orderText = text(form, 'orderText');
+  return draftChange((db) => {
+    const parsed = parseDraftOrder(orderText, db.teams);
+    if (!parsed.ok) throw new Error(parsed.error);
+    setDraftOrder(db, parsed.order);
+    return `Updated draft order (${parsed.order.length} teams).`;
+  });
+}
+
+export async function addDraftTeamAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const teamId = text(form, 'teamId');
+  if (!teamId) return { error: 'Pick a team.' };
+  return draftChange((db) => {
+    addDraftTeam(db, teamId);
+    const name = db.teams.find((t) => t.id === teamId)?.shortName ?? teamId;
+    return `Added the ${name} to the draft.`;
+  });
+}
+
+export async function removeDraftTeamAction(form: FormData) {
+  const teamId = text(form, 'teamId');
+  if (!teamId) return;
+  await draftChange((db) => removeDraftTeam(db, teamId));
 }
 
 export async function addToDraftPoolAction(_prev: MessageState, form: FormData): Promise<MessageState> {

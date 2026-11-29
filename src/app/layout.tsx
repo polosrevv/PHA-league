@@ -17,10 +17,13 @@ export const metadata: Metadata = {
   title: { default: LEAGUE.fullName, template: `%s | ${LEAGUE.shortName}` },
   description: `Stats, standings, rosters and schedule for the ${LEAGUE.fullName}.`,
   icons: { icon: '/logo.png' },
+  // Tell dark-mode extensions/browsers this site already has a native dark theme so they don't invert logos.
+  other: { 'darkreader-lock': 'true' },
 };
 
 export const viewport: Viewport = {
   themeColor: '#2b003e',
+  colorScheme: 'light dark',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

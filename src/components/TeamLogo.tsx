@@ -14,6 +14,7 @@ export default function TeamLogo({ team, size = 28 }: Props) {
         width={size}
         height={size}
         loading="lazy"
+        className="team-logo"
         style={{ width: size, height: size, objectFit: 'contain', flex: 'none' }}
       />
     );

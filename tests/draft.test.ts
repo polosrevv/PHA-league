@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
-  addPlayoffGame, addToDraftPool, applyGameResult, createDraft, deleteDraft, finishDraft, makeDraftPick, moveDraftTeam,
-  releasePlayer, removeFromDraftPool, startDraft, startNextSeason, startPlayoffs, tradePlayer, undoDraftPick,
+  addDraftTeam, addPlayoffGame, addToDraftPool, applyGameResult, createDraft, deleteDraft, finishDraft, makeDraftPick,
+  moveDraftTeam, releasePlayer, removeDraftTeam, removeFromDraftPool, setDraftOrder, startDraft, startNextSeason,
+  startPlayoffs, tradePlayer, undoDraftPick, updateDraftSettings,
 } from '@/data/mutations';
-import { draftSlots, onTheClock } from '@/lib/draft';
+import { draftSlots, onTheClock, parseDraftOrder } from '@/lib/draft';
 import { computeStandings } from '@/lib/standings';
 import { emptyLine } from '@/lib/stats';
 import type { Draft } from '@/lib/types';
@@ -209,5 +210,37 @@ describe('running a draft', () => {
     });
     expect(() => undoDraftPick(statsCase.db)).toThrow(/game stats/);
     expect(draftOf(statsCase.db).picks).toHaveLength(1);
+  });
+
+  it('parses a pasted round-by-round order and updates teams/settings before starting', () => {
+    const full = generateLeagueData({ teams: 30, totalWeeks: 10, weeksPlayed: 6, seed: 1 });
+    const parsed = parseDraftOrder(
+      '1. Charlotte Hornets\n2. Brooklyn Nets\n3. Dallas MavericksRound 2\n4. Dallas Mavericks\n5. Brooklyn Nets\n6. Charlotte Hornets',
+      full.teams,
+    );
+    expect(parsed).toEqual({ ok: true, order: ['cha', 'bkn', 'dal'] });
+
+    const slots = draftSlots(parsed.ok ? parsed.order : [], 6, true);
+    expect(slots).toHaveLength(18);
+    expect(slots[2]).toMatchObject({ overall: 3, round: 1, pick: 3, teamId: 'dal' });
+    expect(slots[3]).toMatchObject({ overall: 4, round: 2, pick: 1, teamId: 'dal' });
+
+    expect(parseDraftOrder('1. NotARealTeam', full.teams).ok).toBe(false);
+
+    createDraft(full, { rounds: 2, snake: false, order: ['cha', 'bkn', 'dal'] });
+    updateDraftSettings(full, { rounds: 6, snake: true });
+    expect(draftOf(full)).toMatchObject({ rounds: 6, snake: true, order: ['cha', 'bkn', 'dal'] });
+
+    removeDraftTeam(full, 'bkn');
+    expect(draftOf(full).order).toEqual(['cha', 'dal']);
+    addDraftTeam(full, 'lal');
+    expect(draftOf(full).order).toEqual(['cha', 'dal', 'lal']);
+    setDraftOrder(full, ['lal', 'cha']);
+    expect(draftOf(full).order).toEqual(['lal', 'cha']);
+
+    addToDraftPool(full, { username: 'RookieOne', robloxUserId: 99999 });
+    startDraft(full);
+    expect(() => setDraftOrder(full, ['cha'])).toThrow(/started/);
+    expect(() => updateDraftSettings(full, { rounds: 1, snake: false })).toThrow(/started/);
   });
 });

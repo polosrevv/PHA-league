@@ -3,8 +3,9 @@
 import { useActionState } from 'react';
 import type { Draft } from '@/lib/types';
 import {
-  addToDraftPoolAction, createDraftAction, deleteDraftAction, finishDraftAction, makeDraftPickAction, startDraftAction,
-  undoDraftPickAction, type MessageState,
+  addDraftTeamAction, addToDraftPoolAction, createDraftAction, deleteDraftAction, finishDraftAction,
+  makeDraftPickAction, setDraftOrderAction, startDraftAction, undoDraftPickAction, updateDraftSettingsAction,
+  type MessageState,
 } from '../actions';
 import styles from '../admin.module.css';
 
@@ -22,13 +23,117 @@ export function CreateDraftForm() {
       <div className={styles.row}>
         <label className={styles.field}>
           Rounds
-          <input name="rounds" type="number" min={1} max={10} defaultValue={2} required className={styles.input} style={{ width: 100 }} />
+          <input name="rounds" type="number" min={1} max={10} defaultValue={6} required className={styles.input} style={{ width: 100 }} />
         </label>
         <label className={styles.check} style={{ alignSelf: 'flex-end', paddingBottom: 10 }}>
           <input name="snake" type="checkbox" defaultChecked /> Snake order (every other round runs backwards)
         </label>
         <button type="submit" className={styles.button} disabled={busy} style={{ alignSelf: 'flex-end' }}>
           Set up the draft
+        </button>
+      </div>
+      <details>
+        <summary className="muted" style={{ cursor: 'pointer', fontWeight: 600 }}>
+          Paste a custom team order (optional)
+        </summary>
+        <label className={styles.field} style={{ marginTop: 10 }}>
+          Teams or pick list
+          <span>One team per line (e.g. &quot;1. Charlotte Hornets&quot; or &quot;CHA&quot;). Leave blank for all teams by reverse standings.</span>
+          <textarea
+            name="orderText"
+            className={styles.textarea}
+            style={{ minHeight: 120 }}
+            placeholder={'1. Charlotte Hornets\n2. Brooklyn Nets\n...'}
+          />
+        </label>
+      </details>
+    </form>
+  );
+}
+
+export function DraftSettingsForm({ rounds, snake }: { rounds: number; snake: boolean }) {
+  const [state, update, busy] = useActionState<MessageState, FormData>(updateDraftSettingsAction, {});
+  return (
+    <form action={update} className={styles.stack} style={{ marginTop: 12 }}>
+      <Message state={state} />
+      <div className={styles.row}>
+        <label className={styles.field}>
+          Rounds
+          <input
+            name="rounds"
+            type="number"
+            min={1}
+            max={10}
+            defaultValue={rounds}
+            key={rounds}
+            required
+            className={styles.input}
+            style={{ width: 100 }}
+          />
+        </label>
+        <label className={styles.check} style={{ alignSelf: 'flex-end', paddingBottom: 10 }}>
+          <input name="snake" type="checkbox" defaultChecked={snake} key={String(snake)} /> Snake order
+        </label>
+        <button type="submit" className={styles.ghost} disabled={busy} style={{ alignSelf: 'flex-end' }}>
+          {busy ? 'Saving...' : 'Save settings'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function SetDraftOrderForm() {
+  const [state, setOrder, busy] = useActionState<MessageState, FormData>(setDraftOrderAction, {});
+  return (
+    <details open={Boolean(state.error)}>
+      <summary className="muted" style={{ cursor: 'pointer', fontWeight: 600 }}>
+        Paste draft order (sets teams &amp; Round 1 order)
+      </summary>
+      <form action={setOrder} className={styles.stack} style={{ marginTop: 10 }} key={state.ok ?? 'order'}>
+        <Message state={state} />
+        <label className={styles.field}>
+          Teams or full pick list
+          <span>Paste Round 1 (or all rounds) — team names, nicknames, or abbreviations.</span>
+          <textarea
+            name="orderText"
+            className={styles.textarea}
+            style={{ minHeight: 120 }}
+            placeholder={'1. Charlotte Hornets\n2. Brooklyn Nets\n...'}
+            required
+          />
+        </label>
+        <div>
+          <button type="submit" className={styles.button} disabled={busy}>
+            {busy ? 'Updating...' : 'Apply order'}
+          </button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+export function AddDraftTeamForm({ teams }: { teams: { id: string; name: string }[] }) {
+  const [state, add, busy] = useActionState<MessageState, FormData>(addDraftTeamAction, {});
+  if (teams.length === 0) return null;
+  return (
+    <form action={add} className={styles.stack} style={{ marginTop: 12 }}>
+      <Message state={state} />
+      <div className={styles.row}>
+        <label className={styles.field} style={{ flex: 1 }}>
+          Add missing team
+          <select name="teamId" className={styles.select} required defaultValue="" key={teams.length}>
+            <option value="" disabled>
+              Pick a team
+            </option>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className={styles.ghost} disabled={busy} style={{ alignSelf: 'flex-end' }}>
+          Add team
         </button>
       </div>
     </form>

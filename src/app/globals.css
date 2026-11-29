@@ -6,6 +6,8 @@
    ===================================================================== */
 
 :root {
+  color-scheme: light dark;
+
   /* From the logo and the floor */
   --brand: #2b003e; /* arena purple (the logo's background) */
   --brand-2: #4b1468; /* purple paint in the lanes */
@@ -35,6 +37,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg: #120a18;
     --surface: #1b1222;
     --surface-2: #24192d;
@@ -44,6 +47,13 @@
     --link: #e0c3ff;
     --win: #63d394;
     --loss: #ff8a80;
+  }
+
+  /* Keep dark NBA logos (Spurs, Nets, Pelicans, etc.) legible on dark surfaces. */
+  .team-logo {
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 50%;
+    padding: 2px;
   }
 }
 

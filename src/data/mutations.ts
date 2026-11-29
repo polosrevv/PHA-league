@@ -349,8 +349,8 @@ function requireLive(draft: Draft) {
 
 // Sets up this season's draft. The order starts as the standings upside down (worst team first);
 // for a brand-new season with no games played yet, it uses the previous season's standings.
-// Admins can move teams around before starting.
-export function createDraft(db: LeagueData, input: { rounds: number; snake: boolean }): Draft {
+// Admins can pass a custom order or adjust it before starting.
+export function createDraft(db: LeagueData, input: { rounds: number; snake: boolean; order?: string[] }): Draft {
   const season = currentSeason(db);
   if (season.status === 'complete') throw new Error('This season is already complete. Start the next season first.');
   if (db.teams.length === 0) throw new Error('Add teams before setting up a draft.');
@@ -358,18 +358,67 @@ export function createDraft(db: LeagueData, input: { rounds: number; snake: bool
   if (!Number.isInteger(input.rounds) || input.rounds < 1 || input.rounds > MAX_DRAFT_ROUNDS) {
     throw new Error(`Pick from 1 to ${MAX_DRAFT_ROUNDS} rounds.`);
   }
-  const regular = db.games.filter((g) => g.seasonId === season.id && g.phase === 'regular');
-  const anyPlayed = regular.some((g) => g.status !== 'scheduled');
-  const prevSeason = db.seasons.length >= 2 ? db.seasons[db.seasons.length - 2] : null;
-  const basisGames =
-    !anyPlayed && prevSeason ? db.games.filter((g) => g.seasonId === prevSeason.id && g.phase === 'regular') : regular;
-  const order = computeStandings(db.teams, basisGames).map((r) => r.teamId).reverse();
+  let order: string[];
+  if (input.order) {
+    validateDraftOrder(db, input.order);
+    order = [...input.order];
+  } else {
+    const regular = db.games.filter((g) => g.seasonId === season.id && g.phase === 'regular');
+    const anyPlayed = regular.some((g) => g.status !== 'scheduled');
+    const prevSeason = db.seasons.length >= 2 ? db.seasons[db.seasons.length - 2] : null;
+    const basisGames =
+      !anyPlayed && prevSeason ? db.games.filter((g) => g.seasonId === prevSeason.id && g.phase === 'regular') : regular;
+    order = computeStandings(db.teams, basisGames).map((r) => r.teamId).reverse();
+  }
   const draft: Draft = {
     id: `${season.id}-draft`, seasonId: season.id, status: 'setup', rounds: input.rounds, snake: input.snake,
     order, pool: [], picks: [],
   };
   db.drafts.push(draft);
   return draft;
+}
+
+function validateDraftOrder(db: LeagueData, order: string[]) {
+  if (order.length === 0) throw new Error('A draft needs at least one team.');
+  if (new Set(order).size !== order.length) throw new Error('Each team can only appear once in Round 1.');
+  for (const id of order) requireTeam(db, id);
+}
+
+// Replaces the Round 1 team order before the draft starts.
+export function setDraftOrder(db: LeagueData, order: string[]) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  validateDraftOrder(db, order);
+  draft.order = [...order];
+}
+
+// Removes a team from the draft before it starts.
+export function removeDraftTeam(db: LeagueData, teamId: string) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  if (!draft.order.includes(teamId)) throw new Error('That team is not in the draft.');
+  if (draft.order.length <= 1) throw new Error('A draft needs at least one team.');
+  draft.order = draft.order.filter((id) => id !== teamId);
+}
+
+// Adds a team to the end of Round 1 before the draft starts.
+export function addDraftTeam(db: LeagueData, teamId: string) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  requireTeam(db, teamId);
+  if (draft.order.includes(teamId)) throw new Error('That team is already in the draft.');
+  draft.order.push(teamId);
+}
+
+// Updates rounds or snake setting before the draft starts.
+export function updateDraftSettings(db: LeagueData, input: { rounds: number; snake: boolean }) {
+  const draft = currentDraft(db);
+  requireSetup(draft);
+  if (!Number.isInteger(input.rounds) || input.rounds < 1 || input.rounds > MAX_DRAFT_ROUNDS) {
+    throw new Error(`Pick from 1 to ${MAX_DRAFT_ROUNDS} rounds.`);
+  }
+  draft.rounds = input.rounds;
+  draft.snake = input.snake;
 }
 
 // Removes a draft that hasn't started.
