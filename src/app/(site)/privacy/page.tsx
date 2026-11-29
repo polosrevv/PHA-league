@@ -5,16 +5,15 @@ import styles from '../legal.module.css';
 
 export const metadata: Metadata = { title: 'Privacy policy' };
 
-// Plain-language privacy policy. It describes what this site actually does; the league owner
-// should review it (and the date) before submitting the Roblox app for review.
+// Plain-language privacy policy describing what this site actually collects.
 export default function PrivacyPage() {
   return (
     <>
-      <PageHeader title="Privacy policy" description="Last updated November 22, 2026." />
+      <PageHeader title="Privacy policy" description="Last updated November 29, 2026." />
       <article className={styles.legal}>
         <p>
           This policy explains what the {LEAGUE.fullName} website collects and why. The site is run by the league&apos;s
-          organizers, not by Roblox or the NBA.
+          organizers, not by Discord, Roblox or the NBA.
         </p>
 
         <h2>What we collect</h2>
@@ -24,13 +23,14 @@ export default function PrivacyPage() {
             publicly with each player&apos;s Roblox username and avatar.
           </li>
           <li>
-            <strong>Your Roblox account, if you link it.</strong> When you choose &quot;Link Roblox&quot;, you sign in on
-            roblox.com. Roblox then tells us only your Roblox user ID, username and display name. We never see or
-            store your Roblox password.
+            <strong>Your Discord account, if you sign in.</strong> When you choose &quot;Sign in with Discord&quot;,
+            you sign in on discord.com. Discord then tells us only your Discord user ID, username, display name and
+            avatar. We never see or store your Discord password.
           </li>
           <li>
-            <strong>One sign-in cookie.</strong> After you link, your browser keeps a cookie so the site remembers you
-            for 30 days. It is signed so it can&apos;t be changed, and it isn&apos;t used for advertising or tracking.
+            <strong>One sign-in cookie.</strong> After you sign in, your browser keeps a cookie so the site remembers
+            you for 30 days. It is signed so it can&apos;t be changed, and it isn&apos;t used for advertising or
+            tracking.
           </li>
         </ul>
 
@@ -44,14 +44,13 @@ export default function PrivacyPage() {
         <h2>Where it&apos;s stored</h2>
         <p>
           League data is stored with our database provider (Supabase) and the site is hosted by our web host. Avatar
-          pictures are loaded from Roblox.
+          pictures are loaded from Roblox and Discord.
         </p>
 
-        <h2>Unlinking and removal</h2>
+        <h2>Signing out and removal</h2>
         <p>
-          You can unlink your Roblox account at any time from the account page, which removes the sign-in cookie from
-          your browser. To ask for your stats or account information to be removed, contact a league admin in the
-          {` ${LEAGUE.shortName}`} Discord server.
+          You can sign out at any time from the account page, which removes the sign-in cookie from your browser. To ask
+          for your stats or information to be removed, contact a league admin in the {LEAGUE.shortName} Discord server.
         </p>
 
         <h2>Changes</h2>

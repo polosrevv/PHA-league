@@ -25,6 +25,8 @@ import styles from './page.module.css';
 // Leaders need a few games so one hot night doesn't top the list.
 const MIN_GAMES_FOR_LEADERS = 3;
 
+export const dynamic = 'force-dynamic';
+
 // Every part of the site, listed near the bottom of the page.
 const DIRECTORY = [
   { href: '/standings', title: 'Standings', text: 'Records, games back and who is above the playoff line.' },
@@ -381,18 +383,18 @@ export default async function Home() {
         </section>
       </main>
 
-      {/* ---------- players: link Roblox ---------- */}
+      {/* ---------- staff / account: Discord sign-in ---------- */}
       <section className={styles.linkBand}>
         <div className={styles.linkInner}>
           <div>
-            <h2>Play in the PHA?</h2>
+            <h2>League staff or player?</h2>
             <p>
-              Link your Roblox account and your player page gets a verified badge. You sign in on roblox.com; this site
-              never sees your password.
+              Sign in with Discord to access league tools. You sign in on discord.com; this site never sees your
+              password.
             </p>
           </div>
           <Link href="/account" className={styles.goldButton}>
-            Link your Roblox account
+            Sign in with Discord
           </Link>
         </div>
       </section>

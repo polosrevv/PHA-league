@@ -1,10 +1,10 @@
-// Server-side helpers for the linked Roblox account.
+// Server-side helpers for the signed-in Discord account.
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { adminSessionFresh, isAdmin, parseAdminIds } from './admin';
+import { getOAuthConfig } from './discordOAuth';
 import { publicOrigin } from './origin';
-import { getOAuthConfig } from './robloxOAuth';
 import { readSession, type SessionUser } from './session';
 
 export const SESSION_COOKIE = 'pha_session';
@@ -23,12 +23,12 @@ export function sessionSecret(): string | null {
   return devSecretHolder.__phaDevSecret;
 }
 
-// True once the league has set up "Log in with Roblox" (see .env.example).
-export function robloxLinkingReady(): boolean {
-  return getOAuthConfig() !== null && sessionSecret() !== null;
+// True once the league has set up "Sign in with Discord" (see .env.example).
+export function discordLoginReady(fallbackOrigin?: string): boolean {
+  return getOAuthConfig(fallbackOrigin) !== null && sessionSecret() !== null;
 }
 
-// The Roblox account linked in this browser, or null.
+// The Discord account signed in on this browser, or null.
 export async function getCurrentUser(): Promise<SessionUser | null> {
   // Read the cookies first, always: this tells Next.js the page depends on who's visiting,
   // so it's never saved as one static page for everyone.
@@ -41,7 +41,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 // The signed-in admin, or null if this visitor isn't one.
 export async function getAdmin(): Promise<SessionUser | null> {
   const user = await getCurrentUser();
-  return user && isAdmin(user, parseAdminIds(process.env.ADMIN_ROBLOX_IDS)) && adminSessionFresh(user) ? user : null;
+  return user && isAdmin(user, parseAdminIds(process.env.ADMIN_DISCORD_IDS)) && adminSessionFresh(user) ? user : null;
 }
 
 // For admin pages and actions: sends anyone who isn't an admin to the account page.
@@ -53,14 +53,14 @@ export async function requireAdmin(): Promise<SessionUser> {
 
 export const cookieOptions = {
   httpOnly: true, // page scripts can't read it
-  sameSite: 'lax' as const, // still sent when Roblox redirects back to us
+  sameSite: 'lax' as const, // still sent when Discord redirects back to us
   secure: process.env.NODE_ENV === 'production', // HTTPS only on the real site
   path: '/',
 };
 
-// Builds a redirect URL using the site's real public origin (safe behind Render/reverse proxies).
-export function redirectUrl(request: Request, path: string): URL {
-  const origin = publicOrigin({
+// Resolves the public origin for auth redirects and OAuth callbacks (safe behind Render/reverse proxies).
+export function requestOrigin(request: Request): string {
+  return publicOrigin({
     requestUrl: request.url,
     nodeEnv: process.env.NODE_ENV,
     siteUrl: process.env.SITE_URL,
@@ -69,5 +69,8 @@ export function redirectUrl(request: Request, path: string): URL {
     forwardedHost: request.headers.get('x-forwarded-host'),
     host: request.headers.get('host'),
   });
-  return new URL(path, origin);
+}
+
+export function redirectUrl(request: Request, path: string): URL {
+  return new URL(path, requestOrigin(request));
 }

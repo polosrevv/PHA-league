@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { buildAuthorizeUrl, parseDiscordUser } from '@/lib/auth/discordOAuth';
 import { publicOrigin } from '@/lib/auth/origin';
 import { challengeFor, createVerifier, randomState } from '@/lib/auth/pkce';
-import { buildAuthorizeUrl, parseUserInfo } from '@/lib/auth/robloxOAuth';
 import { readSession, signSession } from '@/lib/auth/session';
 
 const SECRET = 'test-secret-that-is-long-enough-1234567890';
@@ -22,7 +22,12 @@ describe('PKCE', () => {
 });
 
 describe('session cookie', () => {
-  const user = { robloxUserId: 156, username: 'builderman', displayName: 'Builderman' };
+  const user = {
+    discordUserId: '123456789012345678',
+    username: 'polosrevv',
+    displayName: 'Polos',
+    avatarUrl: 'https://cdn.discordapp.com/avatars/123456789012345678/abc123.png?size=128',
+  };
 
   it('reads back what it signed, including when it was signed', () => {
     const token = signSession(user, SECRET, NOW);
@@ -32,7 +37,7 @@ describe('session cookie', () => {
   it('rejects a token that was changed', () => {
     const token = signSession(user, SECRET, NOW);
     const [body, sig] = token.split('.');
-    const forged = Buffer.from(JSON.stringify({ ...user, robloxUserId: 1, exp: NOW * 2 })).toString('base64url');
+    const forged = Buffer.from(JSON.stringify({ ...user, discordUserId: '1', exp: NOW * 2 })).toString('base64url');
     expect(readSession(`${forged}.${sig}`, SECRET, NOW)).toBeNull();
     expect(readSession(`${body}.${sig}x`, SECRET, NOW)).toBeNull();
   });
@@ -47,23 +52,25 @@ describe('session cookie', () => {
     expect(readSession(token, SECRET, NOW + 31 * 86_400_000)).toBeNull();
   });
 
-  it('rejects junk', () => {
+  it('rejects junk and strips untrusted avatar URLs', () => {
     expect(readSession('', SECRET, NOW)).toBeNull();
     expect(readSession('not-a-token', SECRET, NOW)).toBeNull();
     expect(readSession(undefined, SECRET, NOW)).toBeNull();
+    const token = signSession({ ...user, avatarUrl: 'https://evil.example/x.png' }, SECRET, NOW);
+    expect(readSession(token, SECRET, NOW)?.avatarUrl).toBeUndefined();
   });
 });
 
-describe('Roblox OAuth', () => {
-  const config = { clientId: 'abc123', clientSecret: 'shh', redirectUri: 'http://localhost:3000/auth/roblox/callback' };
+describe('Discord OAuth', () => {
+  const config = { clientId: 'abc123', clientSecret: 'shh', redirectUri: 'http://localhost:3000/auth/discord/callback' };
 
-  it('builds the authorize URL with PKCE and only the scopes we need', () => {
+  it('builds the authorize URL with PKCE and only the identify scope', () => {
     const url = new URL(buildAuthorizeUrl(config, { state: 'st4te', challenge: 'ch4llenge' }));
-    expect(url.origin + url.pathname).toBe('https://apis.roblox.com/oauth/v1/authorize');
+    expect(url.origin + url.pathname).toBe('https://discord.com/oauth2/authorize');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: 'abc123',
-      redirect_uri: 'http://localhost:3000/auth/roblox/callback',
-      scope: 'openid profile',
+      redirect_uri: 'http://localhost:3000/auth/discord/callback',
+      scope: 'identify',
       response_type: 'code',
       state: 'st4te',
       code_challenge: 'ch4llenge',
@@ -72,18 +79,26 @@ describe('Roblox OAuth', () => {
     expect(url.toString()).not.toContain('shh'); // the secret never goes in the browser URL
   });
 
-  it('reads the Roblox user from the userinfo response', () => {
-    expect(parseUserInfo({ sub: '156', preferred_username: 'builderman', nickname: 'Builderman' })).toEqual({
-      robloxUserId: 156,
-      username: 'builderman',
-      displayName: 'Builderman',
+  it('reads the Discord user and builds avatar CDN URL', () => {
+    expect(
+      parseDiscordUser({ id: '123456789012345678', username: 'polosrevv', global_name: 'Polos', avatar: 'a_bc123' }),
+    ).toEqual({
+      discordUserId: '123456789012345678',
+      username: 'polosrevv',
+      displayName: 'Polos',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/123456789012345678/a_bc123.png?size=128',
+    });
+    expect(parseDiscordUser({ id: '123456789012345678', username: 'polosrevv', avatar: null })).toEqual({
+      discordUserId: '123456789012345678',
+      username: 'polosrevv',
+      displayName: 'polosrevv',
     });
   });
 
-  it('rejects userinfo without a numeric user id', () => {
-    expect(parseUserInfo({ preferred_username: 'x' })).toBeNull();
-    expect(parseUserInfo({ sub: 'abc', preferred_username: 'x' })).toBeNull();
-    expect(parseUserInfo(null)).toBeNull();
+  it('rejects userinfo without a numeric snowflake id', () => {
+    expect(parseDiscordUser({ username: 'x' })).toBeNull();
+    expect(parseDiscordUser({ id: 'abc', username: 'x' })).toBeNull();
+    expect(parseDiscordUser(null)).toBeNull();
   });
 });
 
@@ -91,7 +106,7 @@ describe('publicOrigin', () => {
   it('prefers SITE_URL over proxy headers in production, ignoring localhost SITE_URL', () => {
     expect(
       publicOrigin({
-        requestUrl: 'http://0.0.0.0:10000/auth/roblox/callback',
+        requestUrl: 'http://0.0.0.0:10000/auth/discord/callback',
         nodeEnv: 'production',
         siteUrl: 'https://phaleague.com/extra',
         renderUrl: 'https://pha.onrender.com',

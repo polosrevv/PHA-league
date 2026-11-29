@@ -1,18 +1,18 @@
-// Step 2 of linking: Roblox sends the player back here with a one-time code.
+// Step 2 of signing in: Discord sends the visitor back here with a one-time code.
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import { LOGIN_COOKIE, SESSION_COOKIE, cookieOptions, redirectUrl, sessionSecret } from '@/lib/auth/current';
-import { finishLogin, getOAuthConfig } from '@/lib/auth/robloxOAuth';
+import { LOGIN_COOKIE, SESSION_COOKIE, cookieOptions, redirectUrl, requestOrigin, sessionSecret } from '@/lib/auth/current';
+import { finishLogin, getOAuthConfig } from '@/lib/auth/discordOAuth';
 import { signSession } from '@/lib/auth/session';
 
 export async function GET(request: NextRequest) {
   const back = (error: string) => NextResponse.redirect(redirectUrl(request, `/account?error=${error}`));
-  const config = getOAuthConfig();
+  const config = getOAuthConfig(requestOrigin(request));
   const secret = sessionSecret();
   if (!config || !secret) return back('not-set-up');
 
   const params = request.nextUrl.searchParams;
-  // The player pressed "Cancel" on roblox.com.
+  // The visitor pressed "Cancel" on discord.com.
   if (params.get('error')) return back('cancelled');
 
   const store = await cookies();
@@ -31,8 +31,8 @@ export async function GET(request: NextRequest) {
   if (!code || !login.state || !login.verifier || params.get('state') !== login.state) return back('expired');
 
   const user = await finishLogin(config, code, login.verifier);
-  if (!user) return back('roblox');
+  if (!user) return back('discord');
 
   store.set(SESSION_COOKIE, signSession(user, secret), { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 });
-  return NextResponse.redirect(redirectUrl(request, '/account?linked=1'));
+  return NextResponse.redirect(redirectUrl(request, '/account?signed_in=1'));
 }

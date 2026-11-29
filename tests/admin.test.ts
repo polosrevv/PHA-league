@@ -2,22 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { adminSessionFresh, devLoginAllowed, isAdmin, parseAdminIds } from '@/lib/auth/admin';
 
 describe('admin list', () => {
-  it('reads a comma-separated list of Roblox ids, ignoring spaces and junk', () => {
-    expect([...parseAdminIds(' 156, 1 ,abc,,42 ')]).toEqual([156, 1, 42]);
+  it('reads a comma-separated list of Discord snowflake ids, ignoring spaces and junk', () => {
+    expect([...parseAdminIds(' 123456789012345678, 1 ,abc,,42 ')]).toEqual(['123456789012345678', '1', '42']);
     expect(parseAdminIds(undefined).size).toBe(0);
   });
 
-  it('only listed accounts are admins; nobody is an admin when signed out', () => {
-    const ids = parseAdminIds('156,42');
-    expect(isAdmin({ robloxUserId: 156, username: 'a', displayName: 'a' }, ids)).toBe(true);
-    expect(isAdmin({ robloxUserId: 7, username: 'b', displayName: 'b' }, ids)).toBe(false);
+  it('only listed accounts are admins (including 18-digit snowflakes); nobody is an admin when signed out', () => {
+    const ids = parseAdminIds('123456789012345678,123456789012345679');
+    expect(isAdmin({ discordUserId: '123456789012345678', username: 'a', displayName: 'a' }, ids)).toBe(true);
+    expect(isAdmin({ discordUserId: '123456789012345677', username: 'b', displayName: 'b' }, ids)).toBe(false);
     expect(isAdmin(null, ids)).toBe(false);
   });
 
   it('admin access needs a sign-in from the last 7 days', () => {
     const now = 1_800_000_000_000;
     const day = 86_400_000;
-    const user = (issuedAt?: number) => ({ robloxUserId: 1, username: 'a', displayName: 'a', issuedAt });
+    const user = (issuedAt?: number) => ({ discordUserId: '1', username: 'a', displayName: 'a', issuedAt });
     expect(adminSessionFresh(user(now - 6 * day), now)).toBe(true);
     expect(adminSessionFresh(user(now - 8 * day), now)).toBe(false);
     expect(adminSessionFresh(user(undefined), now)).toBe(false); // older cookies without a sign-in time

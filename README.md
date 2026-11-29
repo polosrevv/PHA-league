@@ -26,8 +26,8 @@ Put these in `.env.local`, restart `npm run dev`, then go to `/account` and pres
 "Test login as admin":
 
 ```
-DEV_LOGIN_ROBLOX_ID=1
-ADMIN_ROBLOX_IDS=1
+DEV_LOGIN_DISCORD_ID=1
+ADMIN_DISCORD_IDS=1
 ```
 
 The test login only works in development mode on localhost. It never works on the live site.
@@ -45,7 +45,7 @@ The test login only works in development mode on localhost. It never works on th
 | News | Write and delete posts |
 | Awards | MVP, DPOY, ROY, MIP, Sixth Man, Finals MVP |
 
-Admins are the Roblox user ids in `ADMIN_ROBLOX_IDS`, and must have signed in with Roblox in the last 7 days.
+Admins are the Discord user ids in `ADMIN_DISCORD_IDS`, and must have signed in with Discord in the last 7 days.
 
 ## Going live
 
@@ -55,12 +55,11 @@ Admins are the Roblox user ids in `ADMIN_ROBLOX_IDS`, and must have signed in wi
    - On **Render**: create a Node Web Service with Build Command `npm ci && npm run build`, Start Command
      `npm run start`, and Health Check Path `/api/health`.
    - Set environment variables: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SESSION_SECRET` (32+ random chars),
-     `ADMIN_ROBLOX_IDS`, `SITE_URL` (`https://<your-domain>`), and never set `DEV_LOGIN_ROBLOX_ID`.
-3. **Roblox login:** an ID-verified account registers an OAuth app (scopes `openid profile`), adds
-   `https://<site>/auth/roblox/callback` as a redirect URL, and sets `ROBLOX_CLIENT_ID`,
-   `ROBLOX_CLIENT_SECRET` and `ROBLOX_REDIRECT_URI`. Only 10 users can link until Roblox reviews the
-   app; the review needs a demo video plus the `/privacy` and `/terms` pages.
-4. **Discord:** set `DISCORD_WEBHOOK_URL` for score posts. For slash commands, create an app, set its
+     `ADMIN_DISCORD_IDS`, `SITE_URL` (`https://<your-domain>`), and never set `DEV_LOGIN_DISCORD_ID`.
+3. **Discord sign-in:** create or open an app at `https://discord.com/developers/applications`, add
+   `https://<site>/auth/discord/callback` under **OAuth2 → Redirects**, and set `DISCORD_CLIENT_ID`,
+   `DISCORD_CLIENT_SECRET` (and optionally `DISCORD_REDIRECT_URI`).
+4. **Discord bot & scores:** set `DISCORD_WEBHOOK_URL` for score posts. For slash commands, set
    Interactions Endpoint URL to `https://<site>/api/discord`, fill in `DISCORD_APP_ID`,
    `DISCORD_PUBLIC_KEY` and `DISCORD_BOT_TOKEN`, then run
    `node --env-file=.env.local scripts/register-discord-commands.mjs`.
@@ -71,7 +70,7 @@ Admins are the Roblox user ids in `ADMIN_ROBLOX_IDS`, and must have signed in wi
 src/app/page.tsx                 home page (game of the week, leaders, standings, news)
 src/app/(site)/...               every other page, each in its own folder
 src/app/(site)/admin/actions.ts  everything admins can do (each checks admin first)
-src/app/auth/...                 Roblox login, logout, test login
+src/app/auth/...                 Discord sign-in, logout, test login
 src/app/api/discord/route.ts     Discord slash commands
 src/data/repo.ts                 how pages read data
 src/data/store.ts                where data is kept (Supabase, a local file, or memory in tests)

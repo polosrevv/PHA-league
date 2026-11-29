@@ -1,13 +1,14 @@
-// Step 1 of linking: send the player to roblox.com to sign in and approve.
+// Step 1 of signing in: send the visitor to discord.com to approve.
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import { LOGIN_COOKIE, cookieOptions, redirectUrl, robloxLinkingReady } from '@/lib/auth/current';
+import { LOGIN_COOKIE, cookieOptions, discordLoginReady, redirectUrl, requestOrigin } from '@/lib/auth/current';
+import { buildAuthorizeUrl, getOAuthConfig } from '@/lib/auth/discordOAuth';
 import { challengeFor, createVerifier, randomState } from '@/lib/auth/pkce';
-import { buildAuthorizeUrl, getOAuthConfig } from '@/lib/auth/robloxOAuth';
 
 export async function GET(request: NextRequest) {
-  const config = getOAuthConfig();
-  if (!config || !robloxLinkingReady()) {
+  const origin = requestOrigin(request);
+  const config = getOAuthConfig(origin);
+  if (!config || !discordLoginReady(origin)) {
     return NextResponse.redirect(redirectUrl(request, '/account?error=not-set-up'));
   }
 

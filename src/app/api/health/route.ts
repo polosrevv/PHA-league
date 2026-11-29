@@ -2,6 +2,8 @@
 import { NextResponse } from 'next/server';
 import { readDB } from '@/data/store';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     await readDB();

@@ -30,7 +30,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: '/news', label: 'News' },
       { href: '/draft', label: 'Draft' },
       { href: '/transactions', label: 'Transactions' },
-      { href: '/account', label: 'Link your Roblox account' },
+      { href: '/account', label: 'Sign in with Discord' },
     ],
   },
 ];

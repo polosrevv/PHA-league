@@ -10,7 +10,6 @@ import { fgAttempted, fgMade, perGame, points, rebounds, sumLines } from '@/lib/
 import Icon from '@/components/Icon';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import PointsChart from '@/components/PointsChart';
-import { getCurrentUser } from '@/lib/auth/current';
 import TeamLogo from '@/components/TeamLogo';
 import styles from './page.module.css';
 
@@ -44,10 +43,6 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
   const team = teamId ? teamById.get(teamId) : undefined;
   const avatar = (await getAvatars([player.robloxUserId], 'avatar')).get(player.robloxUserId);
   const thisSeason = perGame(latest?.mine.map((m) => m.stats) ?? []);
-  // Verified when the Roblox account linked in this browser is this player's account.
-  // (Once the database is added, a link is saved, so everyone sees the badge.)
-  const viewer = await getCurrentUser();
-  const verified = viewer?.robloxUserId === player.robloxUserId;
   const seasonNumber = new Map(seasons.map((s) => [s.id, s.number]));
   const awards = (await getAwards()).filter((a) => a.playerId === player.id);
 
@@ -74,14 +69,7 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
           ) : (
             <span className={styles.team}>Free agent</span>
           )}
-          <h1 className={styles.name}>
-            {player.username}
-            {verified && (
-              <span className={styles.verified} title="Roblox account linked">
-                <Icon name="star" size={14} /> Verified, this is you
-              </span>
-            )}
-          </h1>
+          <h1 className={styles.name}>{player.username}</h1>
           <a
             className={styles.roblox}
             href={`https://www.roblox.com/users/${player.robloxUserId}/profile`}

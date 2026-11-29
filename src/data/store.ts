@@ -77,7 +77,8 @@ function pickBackend(): Backend {
   const hosted = Boolean(process.env.VERCEL || process.env.RENDER);
   if (process.env.NODE_ENV === 'production' && hosted && !process.env.LEAGUE_DB_PATH) {
     // Hosted containers wipe local files on restart/deploy, so refuse to start silently losing data.
-    throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY: the live site needs a database.');
+    const missing = [!url && 'SUPABASE_URL', !key && 'SUPABASE_SECRET_KEY'].filter(Boolean).join(' and ');
+    throw new Error(`Set ${missing}: the live site needs a database.`);
   }
   return fileBackend();
 }
