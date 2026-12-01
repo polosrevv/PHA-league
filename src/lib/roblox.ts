@@ -67,3 +67,29 @@ export async function lookupRobloxUser(username: string): Promise<{ robloxUserId
     return null;
   }
 }
+
+export function parseUserLookup(json: unknown): { robloxUserId: number; username: string } | null {
+  const user = json as { id?: unknown; name?: unknown } | null;
+  if (!user || typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id <= 0 || typeof user.name !== 'string' || !user.name) {
+    return null;
+  }
+  return { robloxUserId: user.id, username: user.name };
+}
+
+// Finds a Roblox account by numeric user id. Null if it doesn't exist or Roblox can't be reached.
+export async function lookupRobloxUserById(
+  userId: number,
+  doFetch: typeof fetch = fetch,
+): Promise<{ robloxUserId: number; username: string } | null> {
+  if (!Number.isSafeInteger(userId) || userId <= 0) return null;
+  try {
+    const res = await doFetch(`https://users.roblox.com/v1/users/${userId}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    return parseUserLookup(await res.json());
+  } catch {
+    return null;
+  }
+}

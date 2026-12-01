@@ -1,0 +1,114 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filterBtn {
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filterBtn:hover { color: var(--text); border-color: var(--brand-2); }
+.filterActive {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+@media (prefers-color-scheme: dark) {
+  .filterActive {
+    color: var(--brand);
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+}
+
+.rightControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.search {
+  font: inherit;
+  padding: 7px 12px;
+  min-width: 210px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+}
+.cta:hover { text-decoration: none; background: var(--brand-2); }
+@media (prefers-color-scheme: dark) {
+  .cta { background: var(--gold); color: var(--brand); }
+  .cta:hover { background: #ffd25c; }
+}
+
+.signBtn {
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .signBtn { background: var(--gold); color: var(--brand); border-color: var(--gold); }
+}
+
+.noticeOk, .noticeErr {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.noticeOk { background: color-mix(in srgb, var(--win) 14%, transparent); color: var(--win); }
+.noticeErr { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+
+.editGrid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+}
+
+.previewWrap {
+  position: sticky;
+  top: 96px;
+}

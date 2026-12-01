@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { LOGIN_COOKIE, SESSION_COOKIE, cookieOptions, redirectUrl, requestOrigin, sessionSecret } from '@/lib/auth/current';
 import { finishLogin, getOAuthConfig } from '@/lib/auth/discordOAuth';
 import { signSession } from '@/lib/auth/session';
+import { resolveLinkedRobloxAccount } from '@/lib/bloxlink';
 
 export async function GET(request: NextRequest) {
   const back = (error: string) => NextResponse.redirect(redirectUrl(request, `/account?error=${error}`));
@@ -33,6 +34,9 @@ export async function GET(request: NextRequest) {
   const user = await finishLogin(config, code, login.verifier);
   if (!user) return back('discord');
 
-  store.set(SESSION_COOKIE, signSession(user, secret), { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 });
+  const bloxlink = await resolveLinkedRobloxAccount(user.discordUserId);
+  const sessionUser = bloxlink ? { ...user, ...bloxlink } : user;
+
+  store.set(SESSION_COOKIE, signSession(sessionUser, secret), { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 });
   return NextResponse.redirect(redirectUrl(request, '/account?signed_in=1'));
 }

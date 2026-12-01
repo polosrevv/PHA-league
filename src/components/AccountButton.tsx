@@ -14,7 +14,11 @@ export default async function AccountButton() {
     );
   }
   return (
-    <Link href="/account" className={styles.chip} title="Your Discord account">
+    <Link
+      href="/account"
+      className={styles.chip}
+      title={user.robloxUsername ? `Discord: @${user.username} · Roblox: ${user.robloxUsername}` : 'Your Discord account'}
+    >
       <PlayerAvatar url={user.avatarUrl} username={user.username} size={28} />
       <span className={styles.name}>{user.username}</span>
     </Link>

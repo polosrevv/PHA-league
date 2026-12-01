@@ -2,10 +2,10 @@
 // It's deterministic: the same options always produce exactly the same data.
 import { points, teamScore } from '@/lib/stats';
 import type {
-  Award, Draft, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek,
-  Transaction,
+  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
+  PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, TradeProposal, Transaction,
 } from '@/lib/types';
-import { NBA_TEAMS, nbaLogoUrl } from '../nba';
+import { NBA_TEAMS, toLeagueTeam } from '../nba';
 import { NAME_ENDS, NAME_STARTS } from './names';
 import { createRandom, type Random } from './random';
 
@@ -22,6 +22,11 @@ export type LeagueData = {
   awards: Award[];
   series: PlayoffSeries[];
   drafts: Draft[];
+  owners: FranchiseOwner[];
+  cards: PlayerCard[];
+  tradeProposals: TradeProposal[];
+  gameProposals: GameProposal[];
+  franchiseSettings: FranchiseSettings[];
 };
 
 type Options = { teams: number; totalWeeks: number; weeksPlayed: number; seed: number };
@@ -89,20 +94,15 @@ export function generateLeagueData(opts: Options): LeagueData {
       body: 'Six weeks down, four to go. The race for the last playoff spots is tight.\n\nCheck the standings to see who is above the line.',
     },
   ];
-  return { teams, players, seasons: [season], roster, games, stats, transactions, totw, news, awards: [], series: [], drafts: [] };
+  return {
+    teams, players, seasons: [season], roster, games, stats, transactions, totw, news,
+    awards: [], series: [], drafts: [], owners: [], cards: [], tradeProposals: [], gameProposals: [], franchiseSettings: [],
+  };
 }
 
 // Teams come from the NBA list, in order. (Fewer than 30 is handy for small, quick tests.)
 function makeTeams(count: number): Team[] {
-  return NBA_TEAMS.slice(0, count).map((nba) => ({
-    id: nba.abbrev.toLowerCase(),
-    name: `${nba.city} ${nba.name}`,
-    shortName: nba.name,
-    abbrev: nba.abbrev,
-    color: nba.color,
-    secondaryColor: nba.secondaryColor,
-    logoUrl: nbaLogoUrl(nba.abbrev),
-  }));
+  return NBA_TEAMS.slice(0, count).map(toLeagueTeam);
 }
 
 function makePlayers(rng: Random, count: number) {

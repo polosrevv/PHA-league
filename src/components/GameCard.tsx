@@ -33,7 +33,9 @@ export default function GameCard({ game, home, away }: Props) {
       ? 'Final'
       : game.status === 'forfeit'
         ? `Forfeit by the ${(game.forfeitTeamId === home.id ? home : away).shortName}`
-        : 'Not played yet';
+        : game.scheduledTime
+          ? game.scheduledTime
+          : 'Not played yet';
 
   const body = (
     <>

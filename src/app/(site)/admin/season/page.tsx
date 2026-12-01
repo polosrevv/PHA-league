@@ -13,18 +13,21 @@ export default async function AdminSeason() {
   if (!season) return <p className="empty card">There is no season yet.</p>;
   const [teams, games, series] = await Promise.all([getTeams(), getGames(season.id), getSeries(season.id)]);
   const teamById = new Map(teams.map((t) => [t.id, t]));
-  const unplayed = games.filter((g) => g.phase === 'regular' && g.status === 'scheduled').length;
+  const regular = games.filter((g) => g.phase === 'regular');
+  const unplayed = regular.filter((g) => g.status === 'scheduled').length;
 
   if (season.status === 'regular') {
     return (
       <section className={styles.panel}>
         <h3>Season {season.number}: regular season</h3>
         <p className="muted" style={{ marginTop: 0 }}>
-          {unplayed > 0
-            ? `${unplayed} regular-season games still need a result. Once they're in, start the playoffs here.`
-            : 'Every regular-season game has a result. Starting the playoffs locks in the top 8 from the standings.'}
+          {regular.length === 0
+            ? 'No regular-season games have been scheduled yet.'
+            : unplayed > 0
+              ? `${unplayed} regular-season games still need a result. Once they're in, start the playoffs here.`
+              : 'Every regular-season game has a result. Starting the playoffs locks in the top 8 from the standings.'}
         </p>
-        <StartPlayoffsForm disabled={unplayed > 0} />
+        <StartPlayoffsForm disabled={regular.length === 0 || unplayed > 0} />
       </section>
     );
   }

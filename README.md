@@ -18,7 +18,7 @@ npm run build      # the same build the live site uses
 
 Settings live in `.env.local` (never committed). Copy `.env.example` to `.env.local`; every setting is
 explained there. With nothing set, the site still runs: data is saved to `data/league.json`, starting
-from a sample season. Delete that file to start over.
+with the 18 league teams in a clean Season 1. Delete that file to start over.
 
 ### Trying the admin dashboard
 
@@ -40,6 +40,7 @@ The test login only works in development mode on localhost. It never works on th
 | Schedule | Add or remove the week's matchups |
 | Season and playoffs | Start the playoffs, enter each series game, crown the champion, start the next season |
 | Rosters | Sign (by Roblox username), trade and release players |
+| Franchise owners | Assign Discord user IDs to manage teams at `/franchise` (sign free agents, propose/accept trades, schedule games) |
 | Draft | Set up the season draft (rounds, snake or straight order), fill the player pool, start it, enter each pick, undo the last pick |
 | Team of the Week | Pick a team for each week |
 | News | Write and delete posts |
@@ -59,7 +60,11 @@ Admins are the Discord user ids in `ADMIN_DISCORD_IDS`, and must have signed in 
 3. **Discord sign-in:** create or open an app at `https://discord.com/developers/applications`, add
    `https://<site>/auth/discord/callback` under **OAuth2 → Redirects**, and set `DISCORD_CLIENT_ID`,
    `DISCORD_CLIENT_SECRET` (and optionally `DISCORD_REDIRECT_URI`).
-4. **Discord bot & scores:** set `DISCORD_WEBHOOK_URL` for score posts. For slash commands, set
+4. **Bloxlink auto-link (optional):** to automatically pull each visitor's Roblox account when they sign
+   in with Discord, generate a Server API key in `https://blox.link` (Developer API) for your league's
+   Discord server and set `BLOXLINK_API_KEY` and `BLOXLINK_GUILD_ID` (omit `BLOXLINK_GUILD_ID` if using
+   a Global API key).
+5. **Discord bot & scores:** set `DISCORD_WEBHOOK_URL` for score posts. For slash commands, set
    Interactions Endpoint URL to `https://<site>/api/discord`, fill in `DISCORD_APP_ID`,
    `DISCORD_PUBLIC_KEY` and `DISCORD_BOT_TOKEN`, then run
    `node --env-file=.env.local scripts/register-discord-commands.mjs`.

@@ -5,15 +5,16 @@
 //  - A JSON file, data/league.json, otherwise (handy on your own computer).
 //  - Memory, while tests run, so tests never touch real data.
 //
-// The first time, the data starts as the sample season so the site has something to show.
+// The first time, the data starts with the 18 active teams in a clean Season 1.
 import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
-import { generateLeagueData, type LeagueData } from './fake/generate';
+import type { LeagueData } from './fake/generate';
+import { createInitialLeague } from './seed';
 import { createSupabaseBackend, type Backend } from './supabaseBackend';
 
 function seed(): LeagueData {
-  return generateLeagueData({ teams: 30, totalWeeks: 10, weeksPlayed: 6, seed: 1 });
+  return createInitialLeague();
 }
 
 // Data saved before a feature existed won't have its section yet; start those sections empty.
@@ -22,6 +23,11 @@ function withDefaults(data: LeagueData): LeagueData {
   data.awards ??= [];
   data.series ??= [];
   data.drafts ??= [];
+  data.owners ??= [];
+  data.cards ??= [];
+  data.tradeProposals ??= [];
+  data.gameProposals ??= [];
+  data.franchiseSettings ??= [];
   return data;
 }
 

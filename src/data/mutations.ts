@@ -8,7 +8,7 @@ import {
 } from '@/lib/types';
 import { makeSchedule, type LeagueData } from './fake/generate';
 
-function currentSeason(db: LeagueData) {
+export function currentSeason(db: LeagueData) {
   return db.seasons[db.seasons.length - 1];
 }
 
@@ -18,8 +18,13 @@ function findGame(db: LeagueData, gameId: string) {
   return game;
 }
 
-function requireTeam(db: LeagueData, teamId: string) {
+export function requireTeam(db: LeagueData, teamId: string) {
   if (!db.teams.some((t) => t.id === teamId)) throw new Error('That team does not exist.');
+}
+
+function clearCaptainIfLeaving(db: LeagueData, teamId: string, playerId: string) {
+  const setting = db.franchiseSettings?.find((s) => s.teamId === teamId);
+  if (setting && setting.captainPlayerId === playerId) setting.captainPlayerId = null;
 }
 
 function addTransaction(db: LeagueData, t: Omit<LeagueData['transactions'][number], 'id' | 'seasonId'>) {
@@ -28,7 +33,7 @@ function addTransaction(db: LeagueData, t: Omit<LeagueData['transactions'][numbe
 }
 
 // The roster entry a player is on right now, if any.
-function openEntry(db: LeagueData, playerId: string) {
+export function openEntry(db: LeagueData, playerId: string) {
   return db.roster.find((r) => r.playerId === playerId && r.toWeek === null && r.seasonId === currentSeason(db).id);
 }
 
@@ -91,6 +96,7 @@ export function releasePlayer(db: LeagueData, playerId: string, week: number) {
   const entry = openEntry(db, playerId);
   if (!entry) throw new Error('That player is not on a team.');
   entry.toWeek = week - 1;
+  clearCaptainIfLeaving(db, entry.teamId, playerId);
   addTransaction(db, { week, type: 'release', playerId, fromTeamId: entry.teamId, toTeamId: null });
 }
 
@@ -100,6 +106,7 @@ export function tradePlayer(db: LeagueData, playerId: string, toTeamId: string, 
   if (!entry) throw new Error('That player is not on a team.');
   if (entry.teamId === toTeamId) throw new Error('The player is already on that team.');
   entry.toWeek = week - 1;
+  clearCaptainIfLeaving(db, entry.teamId, playerId);
   db.roster.push({ seasonId: entry.seasonId, teamId: toTeamId, playerId, fromWeek: week, toWeek: null });
   addTransaction(db, { week, type: 'trade', playerId, fromTeamId: entry.teamId, toTeamId });
 }
@@ -212,6 +219,7 @@ export function startPlayoffs(db: LeagueData, bestOf: number[]) {
     throw new Error('Each round must be best of 1, 3, 5 or 7.');
   }
   const regular = db.games.filter((g) => g.seasonId === season.id && g.phase === 'regular');
+  if (regular.length === 0) throw new Error('Schedule and finish regular-season games before starting the playoffs.');
   const left = regular.filter((g) => g.status === 'scheduled').length;
   if (left > 0) throw new Error(`Finish the regular season first: ${left} games still need a result.`);
 

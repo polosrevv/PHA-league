@@ -1,7 +1,8 @@
 // The only way pages read league data. It reads from the store (a local file for now);
 // later the store moves to Supabase, and these functions and the pages won't change.
 import type {
-  Award, Draft, Game, NewsItem, Player, PlayerGameStats, PlayoffSeries, RosterEntry, Season, Team, TeamOfTheWeek, Transaction,
+  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
+  PlayerGameStats, PlayoffSeries, RosterEntry, Season, Team, TeamOfTheWeek, TradeProposal, Transaction,
 } from '@/lib/types';
 import { readDB } from './store';
 
@@ -85,4 +86,32 @@ export async function getSeries(seasonId: string): Promise<PlayoffSeries[]> {
 // A season's draft, if it has one.
 export async function getDraft(seasonId: string): Promise<Draft | null> {
   return (await readDB()).drafts.find((d) => d.seasonId === seasonId) ?? null;
+}
+
+export async function getOwners(): Promise<FranchiseOwner[]> {
+  return (await readDB()).owners;
+}
+
+export async function getOwnedTeamIds(discordUserId: string): Promise<string[]> {
+  return (await readDB()).owners.filter((o) => o.discordUserId === discordUserId).map((o) => o.teamId);
+}
+
+export async function getPlayerCards(): Promise<PlayerCard[]> {
+  return (await readDB()).cards;
+}
+
+export async function getPlayerCard(robloxUserId: number): Promise<PlayerCard | null> {
+  return (await readDB()).cards.find((c) => c.robloxUserId === robloxUserId) ?? null;
+}
+
+export async function getTradeProposals(seasonId: string): Promise<TradeProposal[]> {
+  return (await readDB()).tradeProposals.filter((t) => t.seasonId === seasonId);
+}
+
+export async function getGameProposals(seasonId: string): Promise<GameProposal[]> {
+  return (await readDB()).gameProposals.filter((g) => g.seasonId === seasonId);
+}
+
+export async function getFranchiseSettings(): Promise<FranchiseSettings[]> {
+  return (await readDB()).franchiseSettings;
 }

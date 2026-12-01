@@ -48,3 +48,35 @@
 .success { background: color-mix(in srgb, var(--win) 14%, transparent); color: var(--win); }
 .error { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
 .devLogin { margin-top: 6px; }
+.robloxCard {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  margin: 16px 0 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.robloxInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.robloxLabel { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.robloxLinks { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; margin-top: 2px; }
+.refreshButton {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.refreshButton:hover { color: var(--text); border-color: var(--text); }

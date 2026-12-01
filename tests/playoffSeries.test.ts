@@ -39,6 +39,9 @@ describe('playoffs', () => {
   });
 
   it('only starts once the regular season is done, and only once', () => {
+    const empty = generateLeagueData({ teams: 10, totalWeeks: 4, weeksPlayed: 0, seed: 5 });
+    empty.games = [];
+    expect(() => startPlayoffs(empty, [1, 1, 1])).toThrow(/regular-season games/);
     const early = generateLeagueData({ teams: 10, totalWeeks: 4, weeksPlayed: 2, seed: 5 });
     expect(() => startPlayoffs(early, [1, 1, 1])).toThrow(/regular season/);
     const db = fresh();

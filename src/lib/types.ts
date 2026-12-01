@@ -73,6 +73,7 @@ export type Game = {
   forfeitTeamId: string | null; // the team that forfeited (it takes the loss)
   potgPlayerId: string | null; // player of the game
   seriesId?: string | null; // playoff games belong to a series
+  scheduledTime?: string | null; // optional day/time note agreed by owners
 };
 
 export type PlayerGameStats = { gameId: string; playerId: string; teamId: string; stats: StatLine };
@@ -138,4 +139,63 @@ export type Draft = {
   order: string[]; // team ids, first pick first
   pool: string[]; // player ids still available
   picks: DraftPick[];
+};
+
+export type FranchiseOwner = {
+  teamId: string;
+  discordUserId: string;
+  label?: string;
+};
+
+export type FranchiseSettings = {
+  teamId: string;
+  captainPlayerId: string | null;
+  recruitingNote: string;
+};
+
+export const PLAYER_POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'] as const;
+export type PlayerPosition = (typeof PLAYER_POSITIONS)[number];
+
+export const CARD_THEMES = ['team', 'purple', 'gold', 'crimson', 'emerald', 'cobalt', 'obsidian'] as const;
+export type CardTheme = (typeof CARD_THEMES)[number];
+
+export type PlayerCard = {
+  robloxUserId: number;
+  position: PlayerPosition;
+  secondaryPosition: PlayerPosition | null;
+  jerseyNumber: number | null;
+  archetype: string;
+  height: string;
+  bio: string;
+  theme: CardTheme;
+  lookingForTeam: boolean;
+  updatedAt: string;
+};
+
+export type ProposalStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
+
+export type TradeProposal = {
+  id: string;
+  seasonId: string;
+  fromTeamId: string;
+  toTeamId: string;
+  sendPlayerIds: string[];
+  receivePlayerIds: string[];
+  note: string;
+  status: ProposalStatus;
+  createdAt: string;
+};
+
+export type GameProposal = {
+  id: string;
+  seasonId: string;
+  week: number;
+  proposedByTeamId: string;
+  toTeamId: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  scheduledTime: string;
+  status: ProposalStatus;
+  gameId: string | null;
+  createdAt: string;
 };

@@ -28,17 +28,21 @@ const MIN_GAMES_FOR_LEADERS = 3;
 export const dynamic = 'force-dynamic';
 
 // Every part of the site, listed near the bottom of the page.
-const DIRECTORY = [
-  { href: '/standings', title: 'Standings', text: 'Records, games back and who is above the playoff line.' },
-  { href: '/schedule', title: 'Schedule and scores', text: 'Every week of games, every final, every box score.' },
-  { href: '/players', title: 'Player stats', text: 'Averages for every player, sortable by any stat.' },
-  { href: '/teams', title: 'Teams', text: 'Rosters, results and team stats for all 30 teams.' },
-  { href: '/playoffs', title: 'Playoffs', text: `The bracket for the top ${PLAYOFF_TEAMS} teams.` },
-  { href: '/draft', title: 'Draft', text: 'Draft order, every pick by round and who is on the clock.' },
-  { href: '/transactions', title: 'Transactions', text: 'Draft picks, signings, releases and trades, newest first.' },
-  { href: '/totw', title: 'Team of the Week', text: 'The pick for every week this season.' },
-  { href: '/seasons', title: 'Past seasons', text: 'Champions, final standings and stat leaders.' },
-];
+function directoryItems(teamCount: number) {
+  return [
+    { href: '/standings', title: 'Standings', text: 'Records, games back and who is above the playoff line.' },
+    { href: '/schedule', title: 'Schedule and scores', text: 'Every week of games, every final, every box score.' },
+    { href: '/players', title: 'Player stats', text: 'Averages for every player, sortable by any stat.' },
+    { href: '/cards', title: 'Player cards & free agents', text: 'Custom player cards, builds, and free agents open for signing.' },
+    { href: '/teams', title: 'Teams', text: `Rosters, results and team stats for all ${teamCount} teams.` },
+    { href: '/franchise', title: 'Franchise office', text: 'For team owners: sign free agents, propose trades, and schedule games.' },
+    { href: '/playoffs', title: 'Playoffs', text: `The bracket for the top ${PLAYOFF_TEAMS} teams.` },
+    { href: '/draft', title: 'Draft', text: 'Draft order, every pick by round and who is on the clock.' },
+    { href: '/transactions', title: 'Transactions', text: 'Draft picks, signings, releases and trades, newest first.' },
+    { href: '/totw', title: 'Team of the Week', text: 'The pick for every week this season.' },
+    { href: '/seasons', title: 'Past seasons', text: 'Champions, final standings and stat leaders.' },
+  ];
+}
 
 const PLAYOFF_ROUNDS = ['Quarterfinals', 'Semifinals', 'Final'];
 
@@ -373,7 +377,7 @@ export default async function Home() {
             <h2>Find your way around</h2>
           </div>
           <ul className={styles.directory}>
-            {DIRECTORY.map((d) => (
+            {directoryItems(teams.length).map((d) => (
               <li key={d.href}>
                 <Link href={d.href}>{d.title}</Link>
                 <span>{d.text}</span>
@@ -387,10 +391,10 @@ export default async function Home() {
       <section className={styles.linkBand}>
         <div className={styles.linkInner}>
           <div>
-            <h2>League staff or player?</h2>
+            <h2>League staff, owners or players?</h2>
             <p>
-              Sign in with Discord to access league tools. You sign in on discord.com; this site never sees your
-              password.
+              Sign in with Discord to customize your player card, manage your franchise, or access league tools. You sign
+              in on discord.com; this site never sees your password.
             </p>
           </div>
           <Link href="/account" className={styles.goldButton}>

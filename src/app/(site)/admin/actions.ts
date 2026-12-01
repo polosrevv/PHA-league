@@ -9,6 +9,7 @@ import {
   advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame,
   setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer, updateDraftSettings,
 } from '@/data/mutations';
+import { removeFranchiseOwner, setFranchiseOwner } from '@/data/franchiseMutations';
 import { parseDraftOrder } from '@/lib/draft';
 import { AWARDS, type AwardKey } from '@/lib/types';
 import type { LeagueData } from '@/data/fake/generate';
@@ -363,4 +364,30 @@ export async function finishDraftAction(): Promise<MessageState> {
 
 export async function deleteDraftAction(): Promise<MessageState> {
   return draftChange((db) => deleteDraft(db));
+}
+
+// ---------- franchise owners ----------
+
+export async function setFranchiseOwnerAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const teamId = text(form, 'teamId');
+  const discordUserId = text(form, 'discordUserId');
+  const label = text(form, 'label');
+  if (!teamId || !discordUserId) return { error: 'Pick a team and enter a Discord User ID.' };
+  try {
+    await updateDB((db) => setFranchiseOwner(db, { teamId, discordUserId, label }));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: 'Franchise owner saved.' };
+}
+
+export async function removeFranchiseOwnerAction(form: FormData) {
+  await requireAdmin();
+  const teamId = text(form, 'teamId');
+  const discordUserId = text(form, 'discordUserId');
+  if (!teamId || !discordUserId) return;
+  await updateDB((db) => removeFranchiseOwner(db, { teamId, discordUserId }));
+  revalidatePath('/', 'layout');
 }

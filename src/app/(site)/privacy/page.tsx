@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Privacy policy' };
 export default function PrivacyPage() {
   return (
     <>
-      <PageHeader title="Privacy policy" description="Last updated November 29, 2026." />
+      <PageHeader title="Privacy policy" description="Last updated November 30, 2026." />
       <article className={styles.legal}>
         <p>
           This policy explains what the {LEAGUE.fullName} website collects and why. The site is run by the league&apos;s
@@ -23,9 +23,10 @@ export default function PrivacyPage() {
             publicly with each player&apos;s Roblox username and avatar.
           </li>
           <li>
-            <strong>Your Discord account, if you sign in.</strong> When you choose &quot;Sign in with Discord&quot;,
-            you sign in on discord.com. Discord then tells us only your Discord user ID, username, display name and
-            avatar. We never see or store your Discord password.
+            <strong>Your Discord account (and linked Roblox account), if you sign in.</strong> When you choose &quot;Sign
+            in with Discord&quot;, you sign in on discord.com. Discord then tells us only your Discord user ID, username,
+            display name and avatar. If Bloxlink lookup is enabled, we also ask Bloxlink for your verified public Roblox
+            user ID and username. We never see or store your Discord or Roblox password.
           </li>
           <li>
             <strong>One sign-in cookie.</strong> After you sign in, your browser keeps a cookie so the site remembers

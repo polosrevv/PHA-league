@@ -1,6 +1,7 @@
-// The 30 NBA franchises PHA teams are named after, with their colors and the NBA's official logo IDs.
-// The league chose to use the official logos. Copies of the NBA's logo files live in public/logos/nba/
+// The 30 NBA franchises PHA teams can draw names, colors, and official logos from.
+// Copies of the NBA's logo files live in public/logos/nba/
 // (downloaded from cdn.nba.com/logos/nba/<nbaId>/primary/L/logo.svg) so pages don't depend on the NBA's server.
+import type { Team } from '@/lib/types';
 
 export type NbaTeam = {
   abbrev: string;
@@ -44,6 +45,35 @@ export const NBA_TEAMS: NbaTeam[] = [
   { abbrev: 'WAS', city: 'Washington', name: 'Wizards', color: '#002b5c', secondaryColor: '#e31837', nbaId: 1610612764 },
 ];
 
+// Active PHA league franchises (18 teams).
+export const LEAGUE_TEAM_ABBREVS = [
+  'CHA', 'GSW', 'SAS', 'UTA', 'ORL', 'HOU',
+  'BOS', 'OKC', 'MIA', 'LAL', 'TOR', 'CLE',
+  'NYK', 'DAL', 'SAC', 'IND', 'CHI', 'BKN',
+] as const;
+
+const BY_ABBREV = new Map(NBA_TEAMS.map((t) => [t.abbrev, t]));
+
 export function nbaLogoUrl(abbrev: string): string {
   return `/logos/nba/${abbrev.toLowerCase()}.svg`;
+}
+
+export function toLeagueTeam(nba: NbaTeam): Team {
+  return {
+    id: nba.abbrev.toLowerCase(),
+    name: `${nba.city} ${nba.name}`,
+    shortName: nba.name,
+    abbrev: nba.abbrev,
+    color: nba.color,
+    secondaryColor: nba.secondaryColor,
+    logoUrl: nbaLogoUrl(nba.abbrev),
+  };
+}
+
+export function buildLeagueTeams(abbrevs: readonly string[]): Team[] {
+  return abbrevs.map((abbrev) => {
+    const nba = BY_ABBREV.get(abbrev);
+    if (!nba) throw new Error(`Unknown team abbreviation: ${abbrev}`);
+    return toLeagueTeam(nba);
+  });
 }

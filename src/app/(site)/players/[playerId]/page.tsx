@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getAwards, getGames, getPlayer, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
+import { getAwards, getGames, getPlayer, getPlayerCard, getRoster, getSeasonStats, getSeasons, getTeams } from '@/data/repo';
+import { getCurrentUser } from '@/lib/auth/current';
 import { AWARDS } from '@/lib/types';
 import { fmtAvg, fmtPct, fmtPlusMinus } from '@/lib/format';
 import { currentTeamId } from '@/lib/roster';
@@ -9,6 +10,7 @@ import { getAvatars } from '@/lib/roblox';
 import { fgAttempted, fgMade, perGame, points, rebounds, sumLines } from '@/lib/stats';
 import Icon from '@/components/Icon';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PlayerCardTile from '@/components/PlayerCardTile';
 import PointsChart from '@/components/PointsChart';
 import TeamLogo from '@/components/TeamLogo';
 import styles from './page.module.css';
@@ -20,7 +22,10 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
   const player = await getPlayer(playerId);
   if (!player) notFound();
 
-  const [teams, seasons] = await Promise.all([getTeams(), getSeasons()]);
+  const [teams, seasons, user, card, awards] = await Promise.all([
+    getTeams(), getSeasons(), getCurrentUser(), getPlayerCard(player.robloxUserId), getAwards(),
+  ]);
+  const isSelf = user?.robloxUserId === player.robloxUserId;
   const teamById = new Map(teams.map((t) => [t.id, t]));
 
   // Load every season's data for this player (newest season first).
@@ -44,7 +49,7 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
   const avatar = (await getAvatars([player.robloxUserId], 'avatar')).get(player.robloxUserId);
   const thisSeason = perGame(latest?.mine.map((m) => m.stats) ?? []);
   const seasonNumber = new Map(seasons.map((s) => [s.id, s.number]));
-  const awards = (await getAwards()).filter((a) => a.playerId === player.id);
+  const playerAwards = awards.filter((a) => a.playerId === player.id);
 
   return (
     <>
@@ -69,7 +74,10 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
           ) : (
             <span className={styles.team}>Free agent</span>
           )}
-          <h1 className={styles.name}>{player.username}</h1>
+          <h1 className={styles.name}>
+            {player.username}
+            {isSelf && <span className={styles.verified}>This is you</span>}
+          </h1>
           <a
             className={styles.roblox}
             href={`https://www.roblox.com/users/${player.robloxUserId}/profile`}
@@ -94,9 +102,9 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
               </div>
             ))}
           </div>
-          {awards.length > 0 && (
+          {playerAwards.length > 0 && (
             <ul className={styles.awards} aria-label="Awards">
-              {awards.map((a) => (
+              {playerAwards.map((a) => (
                 <li key={`${a.seasonId}-${a.award}`}>
                   <Icon name="trophy" size={14} /> {AWARDS[a.award]}, season {seasonNumber.get(a.seasonId)}
                 </li>
@@ -226,6 +234,24 @@ export default async function PlayerPage(props: PageProps<'/players/[playerId]'>
           {perSeason.every((s) => s.roster.length === 0) && <p className="muted">Hasn&apos;t been on a team yet.</p>}
         </div>
       </section>
+
+      {(card || isSelf) && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Player card</h2>
+            <Link href={isSelf ? '/cards/edit' : '/cards'}>{isSelf ? 'Customize my card →' : 'All player cards →'}</Link>
+          </div>
+          <div style={{ maxWidth: 420 }}>
+            <PlayerCardTile
+              robloxUserId={player.robloxUserId}
+              username={player.username}
+              avatarUrl={avatar}
+              team={team}
+              card={card}
+            />
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -29,9 +29,19 @@ describe('session cookie', () => {
     avatarUrl: 'https://cdn.discordapp.com/avatars/123456789012345678/abc123.png?size=128',
   };
 
-  it('reads back what it signed, including when it was signed', () => {
-    const token = signSession(user, SECRET, NOW);
-    expect(readSession(token, SECRET, NOW + 1000)).toMatchObject({ ...user, issuedAt: NOW });
+  it('reads back what it signed, including when it was signed and optional Bloxlink Roblox account', () => {
+    const token = signSession({ ...user, robloxUserId: 146941966, robloxUsername: 'TestPlayer' }, SECRET, NOW);
+    expect(readSession(token, SECRET, NOW + 1000)).toMatchObject({
+      ...user,
+      robloxUserId: 146941966,
+      robloxUsername: 'TestPlayer',
+      issuedAt: NOW,
+    });
+
+    const invalidRoblox = signSession({ ...user, robloxUserId: -5, robloxUsername: 'Bad' }, SECRET, NOW);
+    const readInvalid = readSession(invalidRoblox, SECRET, NOW);
+    expect(readInvalid?.robloxUserId).toBeUndefined();
+    expect(readInvalid?.robloxUsername).toBeUndefined();
   });
 
   it('rejects a token that was changed', () => {

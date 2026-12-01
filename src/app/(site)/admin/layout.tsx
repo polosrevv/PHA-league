@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/schedule">Schedule</Link>
         <Link href="/admin/season">Season and playoffs</Link>
         <Link href="/admin/rosters">Rosters</Link>
+        <Link href="/admin/owners">Franchise owners</Link>
         <Link href="/admin/draft">Draft</Link>
         <Link href="/admin/totw">Team of the Week</Link>
         <Link href="/admin/news">News</Link>

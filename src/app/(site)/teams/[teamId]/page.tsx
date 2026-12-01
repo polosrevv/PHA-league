@@ -5,7 +5,9 @@ import GameGrid from '@/components/GameGrid';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import TeamLogo from '@/components/TeamLogo';
 import { getAvatars } from '@/lib/roblox';
-import { getGames, getPlayers, getRoster, getSeasonStats, getTeam, getTeams } from '@/data/repo';
+import {
+  getFranchiseSettings, getGames, getOwners, getPlayerCards, getPlayers, getRoster, getSeasonStats, getTeam, getTeams,
+} from '@/data/repo';
 import { fmtAvg, fmtOrdinal, fmtPct, fmtRecord, fmtWinPct } from '@/lib/format';
 import { groupByPlayer } from '@/lib/roster';
 import { recentForm } from '@/lib/form';
@@ -22,13 +24,19 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
   const team = await getTeam(teamId);
   if (!team) notFound();
 
-  const [teams, games, roster, players, stats] = await Promise.all([
+  const [teams, games, roster, players, stats, owners, settings, cards] = await Promise.all([
     getTeams(),
     getGames(season.id),
     getRoster(season.id),
     getPlayers(),
     getSeasonStats(season.id),
+    getOwners(),
+    getFranchiseSettings(),
+    getPlayerCards(),
   ]);
+  const teamOwners = owners.filter((o) => o.teamId === team.id);
+  const teamSetting = settings.find((s) => s.teamId === team.id);
+  const cardByRoblox = new Map(cards.map((c) => [c.robloxUserId, c]));
   const row = computeStandings(teams, games).find((r) => r.teamId === team.id)!;
   const playerById = new Map(players.map((p) => [p.id, p]));
   // Only this team's stat lines, so a traded player's numbers here are just from this team.
@@ -131,12 +139,25 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
       </div>
 
       <section className="section">
-        <h2>Roster</h2>
+        <div className="section-head">
+          <h2>Roster</h2>
+          {teamOwners.length > 0 && (
+            <span className="muted" style={{ fontSize: '0.9rem' }}>
+              Owned by {teamOwners.map((o) => o.label || o.discordUserId).join(', ')}
+            </span>
+          )}
+        </div>
+        {teamSetting?.recruitingNote && (
+          <p className="card" style={{ marginBottom: 14 }}>
+            <strong>Team recruiting note:</strong> {teamSetting.recruitingNote}
+          </p>
+        )}
         <div className="table-wrap sticky-first">
           <table>
             <thead>
               <tr>
                 <th>Player</th>
+                <th>Pos</th>
                 <th>GP</th>
                 <th>PPG</th>
                 <th>RPG</th>
@@ -150,6 +171,8 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
             <tbody>
               {current.map((entry) => {
                 const player = playerById.get(entry.playerId)!;
+                const card = cardByRoblox.get(player.robloxUserId);
+                const isCaptain = teamSetting?.captainPlayerId === player.id;
                 const a = perGame(byPlayer.get(entry.playerId) ?? []);
                 return (
                   <tr key={entry.playerId}>
@@ -157,8 +180,10 @@ export default async function TeamPage(props: PageProps<'/teams/[teamId]'>) {
                       <span className="cell-team">
                         <PlayerAvatar url={avatars.get(player.robloxUserId)} username={player.username} size={30} />
                         <Link href={`/players/${player.id}`}>{player.username}</Link>
+                        {isCaptain && <strong style={{ marginLeft: 4 }}>(C)</strong>}
                       </span>
                     </td>
+                    <td>{card ? `${card.position}${card.jerseyNumber !== null ? ` #${card.jerseyNumber}` : ''}` : '—'}</td>
                     <td>{a.gp}</td>
                     <td>{fmtAvg(a.ppg)}</td>
                     <td>{fmtAvg(a.rpg)}</td>

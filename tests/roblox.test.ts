@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, parseThumbnails, parseUsernameLookup } from '@/lib/roblox';
+import { chunk, lookupRobloxUserById, parseThumbnails, parseUserLookup, parseUsernameLookup } from '@/lib/roblox';
 
 describe('roblox thumbnails', () => {
   it('maps user ids to image urls for completed thumbnails only', () => {
@@ -36,5 +36,18 @@ describe('roblox username lookup', () => {
   it('returns null when the username does not exist', () => {
     expect(parseUsernameLookup({ data: [] })).toBeNull();
     expect(parseUsernameLookup(null)).toBeNull();
+  });
+
+  it('reads and fetches user details by numeric id', async () => {
+    expect(parseUserLookup({ id: 156, name: 'builderman', displayName: 'Builderman' })).toEqual({
+      robloxUserId: 156,
+      username: 'builderman',
+    });
+    expect(parseUserLookup({ id: 0, name: 'bad' })).toBeNull();
+
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ id: 156, name: 'builderman' }), { status: 200 })) as typeof fetch;
+    expect(await lookupRobloxUserById(156, fakeFetch)).toEqual({ robloxUserId: 156, username: 'builderman' });
+    expect(await lookupRobloxUserById(-1, fakeFetch)).toBeNull();
   });
 });
