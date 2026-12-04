@@ -37,6 +37,11 @@ export default async function AdminGamePage(props: PageProps<'/admin/games/[game
 
   const homeRoster = rosterForTeam(home.id);
   const awayRoster = rosterForTeam(away.id);
+  const rosteredIds = new Set(roster.filter((r) => r.toWeek === null).map((r) => r.playerId));
+  const freeAgents = players
+    .filter((p) => !rosteredIds.has(p.id))
+    .map((p) => p.username)
+    .sort((a, b) => a.localeCompare(b));
   const entryMode = query.mode === 'export' ? 'export' : 'manual';
 
   return (
@@ -78,6 +83,7 @@ export default async function AdminGamePage(props: PageProps<'/admin/games/[game
               away={away}
               homeRoster={homeRoster}
               awayRoster={awayRoster}
+              freeAgents={freeAgents}
             />
           ) : (
             <section className={styles.panel}>
@@ -140,6 +146,7 @@ export default async function AdminGamePage(props: PageProps<'/admin/games/[game
                 away={away}
                 homeRoster={homeRoster}
                 awayRoster={awayRoster}
+                freeAgents={freeAgents}
                 initialLines={existingStats}
                 initialPotg={game.potgPlayerId}
                 submitLabel="Update box score"

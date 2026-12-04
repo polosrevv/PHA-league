@@ -111,6 +111,28 @@ export function signPlayer(
   return player;
 }
 
+// Ensures a player is eligible on `teamId` for `week` (signing them if free, or extending back if needed).
+export function ensurePlayerOnGameRoster(
+  db: LeagueData,
+  input: { username: string; robloxUserId: number; teamId: string; week: number },
+): Player {
+  requireTeam(db, input.teamId);
+  const existing = db.players.find((p) => p.robloxUserId === input.robloxUserId);
+  if (existing) {
+    const entry = openEntry(db, existing.id);
+    if (entry) {
+      if (entry.teamId !== input.teamId) {
+        const teamName = db.teams.find((t) => t.id === entry.teamId)?.shortName ?? entry.teamId;
+        throw new Error(`${existing.username} is already on the ${teamName}. Trade or release them first.`);
+      }
+      existing.username = input.username;
+      if (entry.fromWeek > input.week) entry.fromWeek = input.week;
+      return existing;
+    }
+  }
+  return signPlayer(db, input);
+}
+
 export function releasePlayer(db: LeagueData, playerId: string, week: number) {
   const entry = openEntry(db, playerId);
   if (!entry) throw new Error('That player is not on a team.');

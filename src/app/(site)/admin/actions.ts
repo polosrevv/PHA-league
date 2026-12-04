@@ -6,9 +6,9 @@ import { redirect } from 'next/navigation';
 import {
   addDraftTeam, addNews, addPlayoffGame, addToDraftPool, createDraft, deleteDraft, finishDraft, makeDraftPick,
   moveDraftTeam, removeDraftTeam, removeFromDraftPool, setDraftOrder, startDraft, undoDraftPick, addScheduledGame,
-  advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame,
-  setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer, updateDraftSettings,
-  updateGameResult,
+  advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, recordForfeit, releasePlayer, removeAward,
+  removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
+  updateDraftSettings, updateGameResult,
 } from '@/data/mutations';
 import { removeFranchiseOwner, setFranchiseOwner } from '@/data/franchiseMutations';
 import { parseDraftOrder } from '@/lib/draft';
@@ -146,6 +146,51 @@ export async function saveManualGameAction(_prev: ManualStatsState, form: FormDa
   revalidatePath('/', 'layout');
   if (discordMessage) await postToDiscord(discordMessage);
   redirect(wasScheduled ? `/admin?saved=${encodeURIComponent(gameId)}` : `/admin/games/${encodeURIComponent(gameId)}?saved=1`);
+}
+
+export type AddStatPlayerResult =
+  | { ok: true; playerId: string; username: string }
+  | { ok: false; error: string };
+
+export async function addPlayerToStatSheetAction(
+  gameId: string,
+  teamId: string,
+  rawUsername: string,
+): Promise<AddStatPlayerResult> {
+  await requireAdmin();
+  const username = rawUsername.trim();
+  if (!username) return { ok: false, error: 'Enter a Roblox username.' };
+
+  const snapshot = await readDB();
+  const game = snapshot.games.find((g) => g.id === gameId);
+  if (!game) return { ok: false, error: 'That game does not exist.' };
+  if (teamId !== game.homeTeamId && teamId !== game.awayTeamId) {
+    return { ok: false, error: 'That team is not in this game.' };
+  }
+
+  const known = snapshot.players.find((p) => p.username.toLowerCase() === username.toLowerCase());
+  const resolved = known
+    ? { robloxUserId: known.robloxUserId, username: known.username }
+    : await lookupRobloxUser(username);
+  if (!resolved) {
+    return { ok: false, error: `No Roblox account is called "${username}". Check the spelling.` };
+  }
+
+  try {
+    const player = await updateDB((db) => {
+      const latestGame = db.games.find((g) => g.id === gameId);
+      if (!latestGame) throw new Error('That game does not exist.');
+      return ensurePlayerOnGameRoster(db, {
+        ...resolved,
+        teamId,
+        week: latestGame.week,
+      });
+    });
+    revalidatePath('/', 'layout');
+    return { ok: true, playerId: player.id, username: player.username };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }
 
 export async function forfeitGame(form: FormData) {

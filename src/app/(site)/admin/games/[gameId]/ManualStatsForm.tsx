@@ -1,10 +1,9 @@
 'use client';
-import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import TeamLogo from '@/components/TeamLogo';
 import { emptyLine, points } from '@/lib/stats';
 import type { StatLine, Team } from '@/lib/types';
-import { saveManualGameAction, type ManualStatsState } from '../../actions';
+import { addPlayerToStatSheetAction, saveManualGameAction, type ManualStatsState } from '../../actions';
 import styles from '../../admin.module.css';
 import tableStyles from './ManualStatsForm.module.css';
 
@@ -18,6 +17,7 @@ type Props = {
   away: Team;
   homeRoster: RosterOption[];
   awayRoster: RosterOption[];
+  freeAgents?: string[];
   initialLines?: InitialLine[];
   initialPotg?: string | null;
   submitLabel?: string;
@@ -69,30 +69,72 @@ export default function ManualStatsForm({
   away,
   homeRoster,
   awayRoster,
+  freeAgents = [],
   initialLines,
   initialPotg,
   submitLabel = 'Save game',
 }: Props) {
+  const [awayList, setAwayList] = useState<RosterOption[]>(awayRoster);
+  const [homeList, setHomeList] = useState<RosterOption[]>(homeRoster);
   const [awayRows, setAwayRows] = useState<RowMap>(() => buildInitialRows(awayRoster, initialLines));
   const [homeRows, setHomeRows] = useState<RowMap>(() => buildInitialRows(homeRoster, initialLines));
+  const [suggestions, setSuggestions] = useState<string[]>(freeAgents);
+  const [addInput, setAddInput] = useState<{ away: string; home: string }>({ away: '', home: '' });
+  const [addError, setAddError] = useState<{ away?: string; home?: string }>({});
+  const [addingSide, setAddingSide] = useState<'away' | 'home' | null>(null);
+  const [, startTransition] = useTransition();
   const [potgPlayerId, setPotgPlayerId] = useState<string>(initialPotg ?? 'auto');
   const [state, submit, saving] = useActionState<ManualStatsState, FormData>(saveManualGameAction, {});
 
   const sumScore = (roster: RosterOption[], rows: RowMap) =>
     roster.reduce((sum, p) => (rows[p.playerId]?.played ? sum + points(rows[p.playerId].stats) : sum), 0);
 
-  const awayScore = sumScore(awayRoster, awayRows);
-  const homeScore = sumScore(homeRoster, homeRows);
+  const awayScore = sumScore(awayList, awayRows);
+  const homeScore = sumScore(homeList, homeRows);
 
   const activePlayers = [
-    ...awayRoster.filter((p) => awayRows[p.playerId]?.played).map((p) => ({ ...p, teamId: away.id, pts: points(awayRows[p.playerId].stats) })),
-    ...homeRoster.filter((p) => homeRows[p.playerId]?.played).map((p) => ({ ...p, teamId: home.id, pts: points(homeRows[p.playerId].stats) })),
+    ...awayList.filter((p) => awayRows[p.playerId]?.played).map((p) => ({ ...p, teamId: away.id, pts: points(awayRows[p.playerId].stats) })),
+    ...homeList.filter((p) => homeRows[p.playerId]?.played).map((p) => ({ ...p, teamId: home.id, pts: points(homeRows[p.playerId].stats) })),
   ];
 
   const entriesPayload = [
-    ...awayRoster.filter((p) => awayRows[p.playerId]?.played).map((p) => ({ playerId: p.playerId, teamId: away.id, stats: awayRows[p.playerId].stats })),
-    ...homeRoster.filter((p) => homeRows[p.playerId]?.played).map((p) => ({ playerId: p.playerId, teamId: home.id, stats: homeRows[p.playerId].stats })),
+    ...awayList.filter((p) => awayRows[p.playerId]?.played).map((p) => ({ playerId: p.playerId, teamId: away.id, stats: awayRows[p.playerId].stats })),
+    ...homeList.filter((p) => homeRows[p.playerId]?.played).map((p) => ({ playerId: p.playerId, teamId: home.id, stats: homeRows[p.playerId].stats })),
   ];
+
+  function handleAddPlayer(side: 'away' | 'home') {
+    const teamId = side === 'away' ? away.id : home.id;
+    const raw = addInput[side].trim();
+    if (!raw) {
+      setAddError((prev) => ({ ...prev, [side]: 'Type a Roblox username first.' }));
+      return;
+    }
+    setAddError((prev) => ({ ...prev, [side]: undefined }));
+    setAddingSide(side);
+
+    startTransition(async () => {
+      const res = await addPlayerToStatSheetAction(gameId, teamId, raw);
+      setAddingSide(null);
+      if (!res.ok) {
+        setAddError((prev) => ({ ...prev, [side]: res.error }));
+        return;
+      }
+
+      const setList = side === 'away' ? setAwayList : setHomeList;
+      const setRows = side === 'away' ? setAwayRows : setHomeRows;
+      setList((prev) =>
+        prev.some((p) => p.playerId === res.playerId) ? prev : [...prev, { playerId: res.playerId, username: res.username }],
+      );
+      setRows((prev) => ({
+        ...prev,
+        [res.playerId]: prev[res.playerId]
+          ? { ...prev[res.playerId], played: true }
+          : { played: true, stats: emptyLine() },
+      }));
+      setSuggestions((prev) => prev.filter((name) => name.toLowerCase() !== res.username.toLowerCase()));
+      setAddInput((prev) => ({ ...prev, [side]: '' }));
+    });
+  }
 
   function updateStat(
     setter: React.Dispatch<React.SetStateAction<RowMap>>,
@@ -140,6 +182,7 @@ export default function ManualStatsForm({
   }
 
   const renderSide = (
+    side: 'away' | 'home',
     team: Team,
     roster: RosterOption[],
     rows: RowMap,
@@ -168,8 +211,7 @@ export default function ManualStatsForm({
 
       {roster.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          No players are on the {team.shortName} roster for this week yet.{' '}
-          <Link href="/admin/rosters">Sign or assign players</Link> first.
+          No players on the {team.shortName} roster for this week yet. Add a player by Roblox username below.
         </p>
       ) : (
         <div className="table-wrap sticky-first">
@@ -227,6 +269,37 @@ export default function ManualStatsForm({
           </table>
         </div>
       )}
+
+      <div className={tableStyles.addBar}>
+        <input
+          type="text"
+          list="stat-free-agents"
+          value={addInput[side]}
+          onChange={(e) => setAddInput((prev) => ({ ...prev, [side]: e.target.value }))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleAddPlayer(side);
+            }
+          }}
+          placeholder={`Add player to ${team.shortName} (Roblox username)`}
+          aria-label={`Add player to ${team.shortName}`}
+          className={tableStyles.addInput}
+        />
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={addingSide === side}
+          onClick={() => handleAddPlayer(side)}
+        >
+          {addingSide === side ? 'Adding...' : `+ Add to ${team.shortName}`}
+        </button>
+        {addError[side] && (
+          <span className="loss" role="alert" style={{ fontSize: '0.86rem' }}>
+            {addError[side]}
+          </span>
+        )}
+      </div>
     </section>
   );
 
@@ -234,6 +307,11 @@ export default function ManualStatsForm({
     <form action={submit} className={styles.stack}>
       <input type="hidden" name="gameId" value={gameId} />
       <input type="hidden" name="entriesJson" value={JSON.stringify(entriesPayload)} />
+      <datalist id="stat-free-agents">
+        {suggestions.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
 
       {state.errors && state.errors.length > 0 && (
         <div className={`${styles.notice} ${styles.error}`} role="alert">
@@ -271,8 +349,8 @@ export default function ManualStatsForm({
         attempts automatically). Team scores update live from points scored.
       </p>
 
-      {renderSide(away, awayRoster, awayRows, setAwayRows, awayScore - homeScore)}
-      {renderSide(home, homeRoster, homeRows, setHomeRows, homeScore - awayScore)}
+      {renderSide('away', away, awayList, awayRows, setAwayRows, awayScore - homeScore)}
+      {renderSide('home', home, homeList, homeRows, setHomeRows, homeScore - awayScore)}
 
       <label className={styles.field}>
         Player of the game

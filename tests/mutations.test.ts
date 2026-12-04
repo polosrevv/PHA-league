@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
-  addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward,
-  removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, tradePlayer, updateGameResult,
+  addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, recordForfeit,
+  releasePlayer, removeAward, removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, tradePlayer,
+  updateGameResult,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
 
@@ -186,5 +187,24 @@ describe('schedule editing', () => {
     });
     expect(db.games.find((g) => g.id === played.id)).toMatchObject({ homeScore: 22, awayScore: 14, potgPlayerId: homePlayer });
     expect(db.stats.filter((s) => s.gameId === played.id)).toHaveLength(2);
+  });
+
+  it('adds a player onto a team roster for a specific game week without duplicating active players', () => {
+    const db = fresh();
+    const teamA = db.teams[0];
+    const teamB = db.teams[1];
+
+    // New player signed specifically for week 2
+    const added = ensurePlayerOnGameRoster(db, { username: 'StatSheetAdd', robloxUserId: 8888, teamId: teamA.id, week: 2 });
+    expect(db.roster.find((r) => r.playerId === added.id)).toMatchObject({ teamId: teamA.id, fromWeek: 2, toWeek: null });
+
+    // Adding the same player to an earlier week on the same team extends fromWeek back instead of erroring
+    ensurePlayerOnGameRoster(db, { username: 'StatSheetAdd', robloxUserId: 8888, teamId: teamA.id, week: 1 });
+    expect(db.roster.find((r) => r.playerId === added.id)).toMatchObject({ teamId: teamA.id, fromWeek: 1, toWeek: null });
+
+    // Refuses adding a player who is currently on a different team
+    expect(() =>
+      ensurePlayerOnGameRoster(db, { username: 'StatSheetAdd', robloxUserId: 8888, teamId: teamB.id, week: 2 }),
+    ).toThrow(/already on/);
   });
 });
