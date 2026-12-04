@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
   addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward,
-  removeScheduledGame, resetGame, setAward,
-  setTeamOfTheWeek, signPlayer, tradePlayer,
+  removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, tradePlayer, updateGameResult,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
 
@@ -166,12 +165,26 @@ describe('schedule editing', () => {
     expect(() => removeScheduledGame(db, played.id)).toThrow(/result/);
   });
 
-  it('refuses overwriting a finished game without resetting it first', () => {
+  it('refuses overwriting a finished game with applyGameResult, while updateGameResult replaces final box scores', () => {
     const db = fresh();
     const played = db.games.find((g) => g.status === 'final')!;
-    expect(() => applyGameResult(db, played.id, { homeScore: 10, awayScore: 5, potgPlayerId: db.players[0].id, lines: [] })).toThrow(
+    const homePlayer = db.roster.find((r) => r.teamId === played.homeTeamId && r.toWeek === null)!.playerId;
+    const awayPlayer = db.roster.find((r) => r.teamId === played.awayTeamId && r.toWeek === null)!.playerId;
+    expect(() => applyGameResult(db, played.id, { homeScore: 10, awayScore: 5, potgPlayerId: homePlayer, lines: [] })).toThrow(
       /already has a result/,
     );
     expect(() => recordForfeit(db, played.id, played.homeTeamId)).toThrow(/already has a result/);
+
+    updateGameResult(db, played.id, {
+      homeScore: 22,
+      awayScore: 14,
+      potgPlayerId: homePlayer,
+      lines: [
+        { gameId: played.id, playerId: homePlayer, teamId: played.homeTeamId, stats: { ...emptyLine(), TwosMade: 11, TwosAttempted: 11 } },
+        { gameId: played.id, playerId: awayPlayer, teamId: played.awayTeamId, stats: { ...emptyLine(), TwosMade: 7, TwosAttempted: 7 } },
+      ],
+    });
+    expect(db.games.find((g) => g.id === played.id)).toMatchObject({ homeScore: 22, awayScore: 14, potgPlayerId: homePlayer });
+    expect(db.stats.filter((s) => s.gameId === played.id)).toHaveLength(2);
   });
 });

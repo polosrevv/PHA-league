@@ -37,15 +37,13 @@ export function openEntry(db: LeagueData, playerId: string) {
   return db.roster.find((r) => r.playerId === playerId && r.toWeek === null && r.seasonId === currentSeason(db).id);
 }
 
-export function applyGameResult(
+function saveFinalGame(
   db: LeagueData,
-  gameId: string,
+  game: Game,
   result: { lines: PlayerGameStats[]; homeScore: number; awayScore: number; potgPlayerId: string },
 ) {
-  const game = findGame(db, gameId);
-  if (game.status !== 'scheduled') throw new Error('This game already has a result. Clear it first.');
   if (result.homeScore === result.awayScore) throw new Error('A game cannot end in a tie.');
-  db.stats = db.stats.filter((s) => s.gameId !== gameId).concat(result.lines);
+  db.stats = db.stats.filter((s) => s.gameId !== game.id).concat(result.lines);
   Object.assign(game, {
     status: 'final',
     homeScore: result.homeScore,
@@ -54,6 +52,27 @@ export function applyGameResult(
     potgPlayerId: result.potgPlayerId,
   });
   if (game.seriesId) updateSeries(db, game.seriesId);
+}
+
+export function applyGameResult(
+  db: LeagueData,
+  gameId: string,
+  result: { lines: PlayerGameStats[]; homeScore: number; awayScore: number; potgPlayerId: string },
+) {
+  const game = findGame(db, gameId);
+  if (game.status !== 'scheduled') throw new Error('This game already has a result. Clear it first.');
+  saveFinalGame(db, game, result);
+}
+
+// Replaces an existing final box score cleanly without removing the game from the schedule.
+export function updateGameResult(
+  db: LeagueData,
+  gameId: string,
+  result: { lines: PlayerGameStats[]; homeScore: number; awayScore: number; potgPlayerId: string },
+) {
+  const game = findGame(db, gameId);
+  if (game.status === 'forfeit') throw new Error('This game is a forfeit. Clear it first.');
+  saveFinalGame(db, game, result);
 }
 
 export function recordForfeit(db: LeagueData, gameId: string, forfeitTeamId: string) {

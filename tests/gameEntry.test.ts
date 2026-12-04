@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepareGameResult } from '@/lib/gameEntry';
+import { prepareGameResult, prepareManualGameResult } from '@/lib/gameEntry';
 import { emptyLine } from '@/lib/stats';
 import type { Game, Player, RosterEntry, StatLine, Team } from '@/lib/types';
 
@@ -89,5 +89,76 @@ describe('prepareGameResult', () => {
       swapSides: false,
     });
     expect(!done.ok && done.errors.join(' ')).toMatch(/already has a result/);
+  });
+});
+
+describe('prepareManualGameResult', () => {
+  it('validates manually entered stat lines, computes scores, and suggests top winning scorer', () => {
+    const res = prepareManualGameResult({
+      ...base,
+      entries: [
+        { playerId: 'p1', teamId: 'lal', stats: { ...emptyLine(), ThreesMade: 4, ThreesAttempted: 7, PlusMinus: 9 } },
+        { playerId: 'p2', teamId: 'lal', stats: { ...emptyLine(), TwosMade: 3, TwosAttempted: 5, PlusMinus: 9 } },
+        { playerId: 'p3', teamId: 'bos', stats: { ...emptyLine(), TwosMade: 4, TwosAttempted: 6, PlusMinus: -9 } },
+      ],
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.homeScore).toBe(18);
+    expect(res.awayScore).toBe(8);
+    expect(res.suggestedPotg).toBe('p1');
+  });
+
+  it('rejects made > attempted, negative non-plus-minus stats, wrong team, duplicates, and ties', () => {
+    const bad = prepareManualGameResult({
+      ...base,
+      entries: [
+        { playerId: 'p1', teamId: 'lal', stats: { ...emptyLine(), TwosMade: 5, TwosAttempted: 3, Assists: -1 } },
+        { playerId: 'p1', teamId: 'lal', stats: emptyLine() },
+        { playerId: 'p3', teamId: 'lal', stats: emptyLine() },
+      ],
+    });
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    const msg = bad.errors.join(' ');
+    expect(msg).toMatch(/greater than TwosAttempted/);
+    expect(msg).toMatch(/bad Assists/);
+    expect(msg).toMatch(/once/);
+    expect(msg).toMatch(/AwayStar isn't on the Lakers roster in week 3/);
+    expect(msg).toMatch(/Celtics need at least one/);
+
+    const tied = prepareManualGameResult({
+      ...base,
+      entries: [
+        { playerId: 'p1', teamId: 'lal', stats: line(3) },
+        { playerId: 'p3', teamId: 'bos', stats: line(3) },
+      ],
+    });
+    expect(!tied.ok && tied.errors.join(' ')).toMatch(/tied/);
+  });
+
+  it('allows updating final games when allowOverwrite is true, but rejects forfeits', () => {
+    const finalGame = { ...game, status: 'final' as const, homeScore: 10, awayScore: 4 };
+    const updated = prepareManualGameResult({
+      ...base,
+      game: finalGame,
+      allowOverwrite: true,
+      entries: [
+        { playerId: 'p1', teamId: 'lal', stats: line(6) },
+        { playerId: 'p3', teamId: 'bos', stats: line(2) },
+      ],
+    });
+    expect(updated.ok && [updated.homeScore, updated.awayScore]).toEqual([12, 4]);
+
+    const forfeit = prepareManualGameResult({
+      ...base,
+      game: { ...game, status: 'forfeit' as const, forfeitTeamId: 'bos' },
+      allowOverwrite: true,
+      entries: [
+        { playerId: 'p1', teamId: 'lal', stats: line(6) },
+        { playerId: 'p3', teamId: 'bos', stats: line(2) },
+      ],
+    });
+    expect(!forfeit.ok && forfeit.errors.join(' ')).toMatch(/forfeit/);
   });
 });

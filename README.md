@@ -36,7 +36,7 @@ The test login only works in development mode on localhost. It never works on th
 
 | Page | What it's for |
 |---|---|
-| Games | Enter a result by pasting the export, record a forfeit, clear a result |
+| Games | Enter box scores manually or by pasting the export, edit stats, record a forfeit, clear a result |
 | Schedule | Add or remove the week's matchups |
 | Season and playoffs | Start the playoffs, enter each series game, crown the champion, start the next season |
 | Rosters | Sign (by Roblox username), trade and release players |

@@ -8,6 +8,7 @@ import {
   moveDraftTeam, removeDraftTeam, removeFromDraftPool, setDraftOrder, startDraft, undoDraftPick, addScheduledGame,
   advanceWeek, applyGameResult, deleteNews, recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame,
   setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer, updateDraftSettings,
+  updateGameResult,
 } from '@/data/mutations';
 import { removeFranchiseOwner, setFranchiseOwner } from '@/data/franchiseMutations';
 import { parseDraftOrder } from '@/lib/draft';
@@ -16,7 +17,7 @@ import type { LeagueData } from '@/data/fake/generate';
 import { readDB, updateDB } from '@/data/store';
 import { requireAdmin } from '@/lib/auth/current';
 import { parseExport } from '@/lib/exportParser';
-import { prepareGameResult, type PreparedResult } from '@/lib/gameEntry';
+import { prepareGameResult, prepareManualGameResult, type ManualPlayerEntry, type PreparedResult } from '@/lib/gameEntry';
 import { gameResultMessage } from '@/lib/discord/messages';
 import { postToDiscord, siteUrl } from '@/lib/discord/webhook';
 import { lookupRobloxUser } from '@/lib/roblox';
@@ -87,6 +88,64 @@ export async function saveGame(form: FormData) {
   revalidatePath('/', 'layout');
   await postToDiscord(message);
   redirect(`/admin?saved=${gameId}`);
+}
+
+export type ManualStatsState = { errors?: string[] };
+
+export async function saveManualGameAction(_prev: ManualStatsState, form: FormData): Promise<ManualStatsState> {
+  await requireAdmin();
+  const gameId = text(form, 'gameId');
+  const rawEntries = text(form, 'entriesJson');
+  const requestedPotg = text(form, 'potgPlayerId');
+
+  let entries: ManualPlayerEntry[];
+  try {
+    const parsed = JSON.parse(rawEntries);
+    if (!Array.isArray(parsed)) return { errors: ['Invalid stats payload.'] };
+    entries = parsed as ManualPlayerEntry[];
+  } catch {
+    return { errors: ['Invalid stats payload.'] };
+  }
+
+  let wasScheduled = true;
+  let discordMessage: object | null = null;
+  try {
+    await updateDB((db) => {
+      const game = db.games.find((g) => g.id === gameId);
+      if (!game) throw new Error('That game does not exist.');
+      wasScheduled = game.status === 'scheduled';
+      const allowOverwrite = game.status === 'final';
+
+      const result = prepareManualGameResult({
+        game,
+        entries,
+        teams: db.teams,
+        players: db.players,
+        roster: db.roster,
+        allowOverwrite,
+      });
+      if (!result.ok) throw new Error(result.errors.join('\n'));
+
+      const potgPlayerId =
+        requestedPotg && requestedPotg !== 'auto' ? requestedPotg : result.suggestedPotg;
+      if (!result.lines.some((l) => l.playerId === potgPlayerId)) {
+        throw new Error('Player of the game must be someone who played.');
+      }
+
+      if (allowOverwrite) {
+        updateGameResult(db, gameId, { ...result, potgPlayerId });
+      } else {
+        applyGameResult(db, gameId, { ...result, potgPlayerId });
+        discordMessage = gameResultMessage(db, gameId, siteUrl());
+      }
+    });
+  } catch (e) {
+    return { errors: (e as Error).message.split('\n').filter(Boolean) };
+  }
+
+  revalidatePath('/', 'layout');
+  if (discordMessage) await postToDiscord(discordMessage);
+  redirect(wasScheduled ? `/admin?saved=${encodeURIComponent(gameId)}` : `/admin/games/${encodeURIComponent(gameId)}?saved=1`);
 }
 
 export async function forfeitGame(form: FormData) {

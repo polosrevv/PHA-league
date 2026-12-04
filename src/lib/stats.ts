@@ -1,6 +1,42 @@
 // Basketball math on stat lines. Everything here is derived from the export fields.
 import { STAT_FIELDS, type StatLine } from './types';
 
+// Each "made" stat must not be bigger than its "attempted" stat.
+export const MADE_VS_ATTEMPTED: [keyof StatLine, keyof StatLine][] = [
+  ['TwosMade', 'TwosAttempted'],
+  ['ThreesMade', 'ThreesAttempted'],
+  ['FreeThrowsMade', 'FreeThrowsAttempted'],
+];
+
+// Validates a raw stat object and returns a clean StatLine, pushing human-readable issues to `errors`.
+export function validateStatLine(
+  label: string,
+  raw: Record<string, unknown>,
+  errors: string[],
+): StatLine | null {
+  const line = {} as StatLine;
+  let valid = true;
+  for (const field of STAT_FIELDS) {
+    const value = raw[field];
+    if (value === undefined) {
+      errors.push(`${label} is missing ${field}.`);
+      valid = false;
+    } else if (typeof value !== 'number' || !Number.isInteger(value) || (field !== 'PlusMinus' && value < 0)) {
+      errors.push(`${label} has a bad ${field} value: ${JSON.stringify(value)}.`);
+      valid = false;
+    } else {
+      line[field] = value;
+    }
+  }
+  for (const [made, attempted] of MADE_VS_ATTEMPTED) {
+    if (typeof line[made] === 'number' && typeof line[attempted] === 'number' && line[made] > line[attempted]) {
+      errors.push(`${label} has ${made} (${line[made]}) greater than ${attempted} (${line[attempted]}).`);
+      valid = false;
+    }
+  }
+  return valid ? line : null;
+}
+
 export function points(s: StatLine): number {
   return 2 * s.TwosMade + 3 * s.ThreesMade + s.FreeThrowsMade;
 }
