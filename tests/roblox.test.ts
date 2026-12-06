@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chunk, lookupRobloxUserById, parseThumbnails, parseUserLookup, parseUsernameLookup } from '@/lib/roblox';
+import {
+  chunk, lookupRobloxUserById, lookupRobloxUsers, parseThumbnails, parseUserLookup, parseUsernameLookup,
+  parseUsernamesLookup,
+} from '@/lib/roblox';
 
 describe('roblox thumbnails', () => {
   it('maps user ids to image urls for completed thumbnails only', () => {
@@ -49,5 +52,23 @@ describe('roblox username lookup', () => {
       new Response(JSON.stringify({ id: 156, name: 'builderman' }), { status: 200 })) as typeof fetch;
     expect(await lookupRobloxUserById(156, fakeFetch)).toEqual({ robloxUserId: 156, username: 'builderman' });
     expect(await lookupRobloxUserById(-1, fakeFetch)).toBeNull();
+  });
+
+  it('batch-resolves multiple usernames and falls back for roblox_user_<id>', async () => {
+    const parsed = parseUsernamesLookup({
+      data: [{ requestedUsername: 'BUILDERMAN', id: 156, name: 'builderman' }],
+    });
+    expect(parsed.get('builderman')).toEqual({ robloxUserId: 156, username: 'builderman' });
+
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ data: [{ requestedUsername: 'not5k2', id: 10559234553, name: 'not5k2' }] }), {
+        status: 200,
+      })) as typeof fetch;
+    const found = await lookupRobloxUsers(['not5k2', 'roblox_user_2983823299'], fakeFetch);
+    expect(found.get('not5k2')).toEqual({ robloxUserId: 10559234553, username: 'not5k2' });
+    expect(found.get('roblox_user_2983823299')).toEqual({
+      robloxUserId: 2983823299,
+      username: 'roblox_user_2983823299',
+    });
   });
 });

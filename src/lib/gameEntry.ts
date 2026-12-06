@@ -11,6 +11,7 @@ type Input = {
   teams: Team[];
   players: Player[];
   roster: RosterEntry[];
+  allowUnsigned?: boolean;
 };
 
 export type ManualPlayerEntry = { playerId: string; teamId: string; stats: Record<string, unknown> };
@@ -55,7 +56,9 @@ function finalizePrepared(
   return { ok: true, lines: [...home, ...away], homeScore, awayScore, suggestedPotg: best.playerId };
 }
 
-export function prepareGameResult({ game, parsed, swapSides, teams, players, roster }: Input): PreparedResult {
+export function prepareGameResult({
+  game, parsed, swapSides, teams, players, roster, allowUnsigned = false,
+}: Input): PreparedResult {
   const errors: string[] = [];
   if (game.status !== 'scheduled') errors.push('This game already has a result. Edit it instead of entering it again.');
 
@@ -73,7 +76,7 @@ export function prepareGameResult({ game, parsed, swapSides, teams, players, ros
       const player = byName.get(username.toLowerCase());
       if (!player) {
         errors.push(`${username} isn't a known player. Sign them to the ${teamName(teamId)} first.`);
-      } else if (!isOnTeamInWeek(roster, game, player.id, teamId)) {
+      } else if (!allowUnsigned && !isOnTeamInWeek(roster, game, player.id, teamId)) {
         errors.push(`${player.username} isn't on the ${teamName(teamId)} roster in week ${game.week}.`);
       } else {
         out.push({ gameId: game.id, playerId: player.id, teamId, stats });

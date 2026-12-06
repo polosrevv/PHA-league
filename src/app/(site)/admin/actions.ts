@@ -12,15 +12,15 @@ import {
 } from '@/data/mutations';
 import { removeFranchiseOwner, setFranchiseOwner } from '@/data/franchiseMutations';
 import { parseDraftOrder } from '@/lib/draft';
-import { AWARDS, type AwardKey } from '@/lib/types';
+import { AWARDS, type AwardKey, type Player } from '@/lib/types';
 import type { LeagueData } from '@/data/fake/generate';
 import { readDB, updateDB } from '@/data/store';
 import { requireAdmin } from '@/lib/auth/current';
-import { parseExport } from '@/lib/exportParser';
-import { prepareGameResult, prepareManualGameResult, type ManualPlayerEntry, type PreparedResult } from '@/lib/gameEntry';
+import { parseExport, type ParsedExport } from '@/lib/exportParser';
+import { prepareGameResult, prepareManualGameResult, type ManualPlayerEntry } from '@/lib/gameEntry';
 import { gameResultMessage } from '@/lib/discord/messages';
 import { postToDiscord, siteUrl } from '@/lib/discord/webhook';
-import { lookupRobloxUser } from '@/lib/roblox';
+import { lookupRobloxUser, lookupRobloxUsers } from '@/lib/roblox';
 import { points } from '@/lib/stats';
 
 // What the "check the export" step sends back to the form.
@@ -41,14 +41,34 @@ function text(form: FormData, name: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-// Parses the pasted export and checks it against the game and rosters. Shared by preview and save.
-async function check(gameId: string, exportText: string, swapSides: boolean): Promise<PreparedResult> {
-  const parsed = parseExport(exportText);
-  if (!parsed.ok) return { ok: false, errors: parsed.errors };
-  const db = await readDB();
-  const game = db.games.find((g) => g.id === gameId);
-  if (!game) return { ok: false, errors: ['That game does not exist.'] };
-  return prepareGameResult({ game, parsed: parsed.data, swapSides, teams: db.teams, players: db.players, roster: db.roster });
+// Resolves any exported usernames not yet in db.players via Roblox's batch lookup API
+// so unsigned players can appear on the box score without needing a team roster entry.
+async function resolveMissingExportPlayers(
+  parsed: ParsedExport,
+  existingPlayers: Player[],
+): Promise<{ resolved: { robloxUserId: number; username: string }[]; unresolved: string[] }> {
+  const known = new Set(existingPlayers.map((p) => p.username.toLowerCase()));
+  const names = [...Object.keys(parsed.home), ...Object.keys(parsed.away)];
+  const missing = [...new Set(names.filter((n) => !known.has(n.toLowerCase())))];
+  if (missing.length === 0) return { resolved: [], unresolved: [] };
+
+  const found = await lookupRobloxUsers(missing);
+  const resolved: { robloxUserId: number; username: string }[] = [];
+  const unresolved: string[] = [];
+  const seenIds = new Set<number>();
+
+  for (const name of missing) {
+    const hit = found.get(name.toLowerCase());
+    if (hit) {
+      if (!seenIds.has(hit.robloxUserId)) {
+        seenIds.add(hit.robloxUserId);
+        resolved.push(hit);
+      }
+    } else {
+      unresolved.push(name);
+    }
+  }
+  return { resolved, unresolved };
 }
 
 export async function previewGame(_prev: PreviewState, form: FormData): Promise<PreviewState> {
@@ -58,9 +78,41 @@ export async function previewGame(_prev: PreviewState, form: FormData): Promise<
   const swapSides = form.get('swapSides') === 'on';
   if (!exportText) return { step: 'paste', errors: ["Paste the export from Practical's \"Export stats\" button first."] };
 
-  const result = await check(gameId, exportText, swapSides);
+  const parsed = parseExport(exportText);
+  if (!parsed.ok) return { step: 'paste', errors: parsed.errors };
+
+  const db = await readDB();
+  const game = db.games.find((g) => g.id === gameId);
+  if (!game) return { step: 'paste', errors: ['That game does not exist.'] };
+
+  const { resolved, unresolved } = await resolveMissingExportPlayers(parsed.data, db.players);
+  if (unresolved.length > 0) {
+    return {
+      step: 'paste',
+      errors: unresolved.map((name) => `Could not find Roblox account "${name}". Check the spelling or try again.`),
+    };
+  }
+
+  // Merge existing players + preview placeholders keyed by roblox:<id> so Player of the Game stays stable on save.
+  const previewPlayers = db.players.map((p) => ({ ...p }));
+  for (const r of resolved) {
+    const match = previewPlayers.find((p) => p.robloxUserId === r.robloxUserId);
+    if (match) match.username = r.username;
+    else previewPlayers.push({ id: `roblox:${r.robloxUserId}`, robloxUserId: r.robloxUserId, username: r.username });
+  }
+
+  const result = prepareGameResult({
+    game,
+    parsed: parsed.data,
+    swapSides,
+    teams: db.teams,
+    players: previewPlayers,
+    roster: db.roster,
+    allowUnsigned: true,
+  });
   if (!result.ok) return { step: 'paste', errors: result.errors };
-  const players = new Map((await readDB()).players.map((p) => [p.id, p.username]));
+
+  const names = new Map(previewPlayers.map((p) => [p.id, p.username]));
   return {
     step: 'preview',
     exportText,
@@ -68,21 +120,54 @@ export async function previewGame(_prev: PreviewState, form: FormData): Promise<
     homeScore: result.homeScore,
     awayScore: result.awayScore,
     suggestedPotg: result.suggestedPotg,
-    lines: result.lines.map((l) => ({ playerId: l.playerId, username: players.get(l.playerId) ?? '?', teamId: l.teamId, points: points(l.stats) })),
+    lines: result.lines.map((l) => ({ playerId: l.playerId, username: names.get(l.playerId) ?? '?', teamId: l.teamId, points: points(l.stats) })),
   };
 }
 
 export async function saveGame(form: FormData) {
   await requireAdmin();
   const gameId = text(form, 'gameId');
-  const result = await check(gameId, text(form, 'exportText'), form.get('swapSides') === 'on');
-  if (!result.ok) throw new Error(result.errors.join(' '));
-  const potg = text(form, 'potgPlayerId');
-  if (!result.lines.some((l) => l.playerId === potg)) throw new Error('Player of the game must be someone who played.');
+  const exportText = text(form, 'exportText');
+  const swapSides = form.get('swapSides') === 'on';
+  const requestedPotg = text(form, 'potgPlayerId');
+
+  const parsed = parseExport(exportText);
+  if (!parsed.ok) throw new Error(parsed.errors.join(' '));
+
+  const snapshot = await readDB();
+  const { resolved, unresolved } = await resolveMissingExportPlayers(parsed.data, snapshot.players);
+  if (unresolved.length > 0) {
+    throw new Error(`Could not find Roblox account for: ${unresolved.join(', ')}.`);
+  }
 
   // Build the Discord message from the data as just saved.
   const message = await updateDB((db) => {
-    applyGameResult(db, gameId, { ...result, potgPlayerId: potg });
+    const game = db.games.find((g) => g.id === gameId);
+    if (!game) throw new Error('That game does not exist.');
+
+    for (const r of resolved) ensurePlayerProfile(db, r);
+
+    const result = prepareGameResult({
+      game,
+      parsed: parsed.data,
+      swapSides,
+      teams: db.teams,
+      players: db.players,
+      roster: db.roster,
+      allowUnsigned: true,
+    });
+    if (!result.ok) throw new Error(result.errors.join(' '));
+
+    let potgPlayerId = requestedPotg;
+    if (requestedPotg.startsWith('roblox:')) {
+      const robloxId = Number(requestedPotg.slice(7));
+      potgPlayerId = db.players.find((p) => p.robloxUserId === robloxId)?.id ?? '';
+    }
+    if (!result.lines.some((l) => l.playerId === potgPlayerId)) {
+      throw new Error('Player of the game must be someone who played.');
+    }
+
+    applyGameResult(db, gameId, { ...result, potgPlayerId });
     return gameResultMessage(db, gameId, siteUrl());
   });
   revalidatePath('/', 'layout');

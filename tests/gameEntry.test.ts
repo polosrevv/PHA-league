@@ -81,6 +81,23 @@ describe('prepareGameResult', () => {
     expect(!empty.ok && empty.errors.join(' ')).toMatch(/Celtics have no players/);
   });
 
+  it('allows unsigned players in Practical exports when allowUnsigned is true', () => {
+    const result = prepareGameResult({
+      game,
+      teams,
+      players: [...players, { id: 'p5', robloxUserId: 5, username: 'WalkOn' }],
+      roster: [], // nobody signed to either team
+      parsed: { home: { WalkOn: line(10) }, away: { AwayStar: line(4) } },
+      swapSides: false,
+      allowUnsigned: true,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.homeScore).toBe(20);
+    expect(result.awayScore).toBe(8);
+    expect(result.suggestedPotg).toBe('p5');
+  });
+
   it('refuses a game that already has a result', () => {
     const done = prepareGameResult({
       ...base,
