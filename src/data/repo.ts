@@ -2,7 +2,7 @@
 // later the store moves to Supabase, and these functions and the pages won't change.
 import type {
   Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
-  PlayerGameStats, PlayoffSeries, RosterEntry, Season, Team, TeamOfTheWeek, TradeProposal, Transaction,
+  PlayerGameStats, PlayoffSeries, RosterEntry, Season, SignOffer, Team, TeamOfTheWeek, TradeProposal, Transaction,
 } from '@/lib/types';
 import { readDB } from './store';
 
@@ -114,4 +114,14 @@ export async function getGameProposals(seasonId: string): Promise<GameProposal[]
 
 export async function getFranchiseSettings(): Promise<FranchiseSettings[]> {
   return (await readDB()).franchiseSettings;
+}
+
+export async function getSignOffers(seasonId: string): Promise<SignOffer[]> {
+  return (await readDB()).signOffers.filter((s) => s.seasonId === seasonId);
+}
+
+export async function getPlayerPendingSignOffers(seasonId: string, robloxUserId: number): Promise<SignOffer[]> {
+  return (await readDB()).signOffers.filter(
+    (s) => s.seasonId === seasonId && s.robloxUserId === robloxUserId && s.status === 'pending',
+  );
 }

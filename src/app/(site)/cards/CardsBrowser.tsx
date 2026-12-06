@@ -21,16 +21,21 @@ type AvailabilityFilter = 'all' | 'free-agents' | 'looking' | 'rostered';
 export default function CardsBrowser({
   entries,
   ownedTeam,
+  pendingOfferPlayerIds = [],
 }: {
   entries: CardEntry[];
   ownedTeam: Team | null;
+  pendingOfferPlayerIds?: string[];
 }) {
   const [availability, setAvailability] = useState<AvailabilityFilter>('all');
   const [position, setPosition] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const [signError, setSignError] = useState<string | null>(null);
   const [signOk, setSignOk] = useState<string | null>(null);
+  const [sentPlayerIds, setSentPlayerIds] = useState<string[]>([]);
+  const [busyPlayerId, setBusyPlayerId] = useState<string | null>(null);
 
+  const pendingSet = new Set([...pendingOfferPlayerIds, ...sentPlayerIds]);
   const freeAgentCount = entries.filter((e) => !e.team).length;
   const lookingCount = entries.filter((e) => !e.team && e.card?.lookingForTeam).length;
 
@@ -48,16 +53,24 @@ export default function CardsBrowser({
   });
 
   async function handleQuickSign(entry: CardEntry) {
-    if (!ownedTeam) return;
+    if (!ownedTeam || busyPlayerId) return;
     setSignError(null);
     setSignOk(null);
+    setBusyPlayerId(entry.playerId);
     const fd = new FormData();
     fd.set('teamId', ownedTeam.id);
     fd.set('robloxUserId', String(entry.robloxUserId));
     fd.set('username', entry.username);
-    const res = await signFreeAgentFromCardsAction(fd);
-    if (res.error) setSignError(res.error);
-    else if (res.ok) setSignOk(res.ok);
+    try {
+      const res = await signFreeAgentFromCardsAction(fd);
+      if (res.error) setSignError(res.error);
+      else if (res.ok) {
+        setSentPlayerIds((prev) => (prev.includes(entry.playerId) ? prev : [...prev, entry.playerId]));
+        setSignOk(res.ok);
+      }
+    } finally {
+      setBusyPlayerId(null);
+    }
   }
 
   return (
@@ -133,9 +146,14 @@ export default function CardsBrowser({
                   <button
                     type="button"
                     className={styles.signBtn}
+                    disabled={pendingSet.has(entry.playerId) || busyPlayerId === entry.playerId}
                     onClick={() => handleQuickSign(entry)}
                   >
-                    Sign to {ownedTeam.shortName}
+                    {pendingSet.has(entry.playerId)
+                      ? 'Offer pending'
+                      : busyPlayerId === entry.playerId
+                        ? 'Sending...'
+                        : `Offer ${ownedTeam.shortName}`}
                   </button>
                 ) : undefined
               }

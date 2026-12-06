@@ -31,5 +31,6 @@ export function createInitialLeague(): LeagueData {
     tradeProposals: [],
     gameProposals: [],
     franchiseSettings: [],
+    signOffers: [],
   };
 }

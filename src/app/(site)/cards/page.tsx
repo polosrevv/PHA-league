@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
+import PendingSignOffers from '@/components/PendingSignOffers';
 import {
-  getFranchiseSettings, getOwnedTeamIds, getPlayerCards, getPlayers, getRoster, getSeason, getTeams,
+  getFranchiseSettings, getOwnedTeamIds, getPlayerCards, getPlayers, getRoster, getSeason,
+  getSignOffers, getTeams,
 } from '@/data/repo';
 import { getCurrentUser } from '@/lib/auth/current';
 import { getAvatars } from '@/lib/roblox';
@@ -16,7 +18,9 @@ export default async function CardsPage() {
   const [season, players, cards, teams, settings, user] = await Promise.all([
     getSeason(), getPlayers(), getPlayerCards(), getTeams(), getFranchiseSettings(), getCurrentUser(),
   ]);
-  const roster = season ? await getRoster(season.id) : [];
+  const [roster, signOffers] = season
+    ? await Promise.all([getRoster(season.id), getSignOffers(season.id)])
+    : [[], []];
   const ownedTeamIds = user ? await getOwnedTeamIds(user.discordUserId) : [];
 
   const teamById = new Map(teams.map((t) => [t.id, t]));
@@ -46,6 +50,12 @@ export default async function CardsPage() {
     });
 
   const ownedTeam = ownedTeamIds[0] ? teamById.get(ownedTeamIds[0]) ?? null : null;
+  const pendingOfferPlayerIds = ownedTeam
+    ? signOffers.filter((o) => o.teamId === ownedTeam.id && o.status === 'pending').map((o) => o.playerId)
+    : [];
+  const incomingOffers = user?.robloxUserId
+    ? signOffers.filter((o) => o.robloxUserId === user.robloxUserId && o.status === 'pending')
+    : [];
 
   return (
     <>
@@ -58,7 +68,8 @@ export default async function CardsPage() {
           </Link>
         }
       />
-      <CardsBrowser entries={entries} ownedTeam={ownedTeam} />
+      <PendingSignOffers offers={incomingOffers} teamById={teamById} />
+      <CardsBrowser entries={entries} ownedTeam={ownedTeam} pendingOfferPlayerIds={pendingOfferPlayerIds} />
     </>
   );
 }

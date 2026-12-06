@@ -1,9 +1,10 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import {
-  acceptGameProposal, acceptTradeProposal, cancelGameProposal, cancelTradeProposal,
-  declineGameProposal, declineTradeProposal, ownerReleasePlayer, ownerSignFreeAgent,
-  proposeGame, proposeTrade, updateFranchiseSettings,
+  acceptGameProposal, acceptSignOffer, acceptTradeProposal, cancelGameProposal,
+  cancelSignOffer, cancelTradeProposal, declineGameProposal, declineSignOffer,
+  declineTradeProposal, ownerReleasePlayer, proposeGame, proposeSignOffer,
+  proposeTrade, updateFranchiseSettings,
 } from '@/data/franchiseMutations';
 import { updateDB } from '@/data/store';
 import { getCurrentUser } from '@/lib/auth/current';
@@ -15,11 +16,13 @@ function text(form: FormData, name: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-async function runAsUser(fn: (discordUserId: string) => Promise<string | void>): Promise<MessageState> {
+type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+
+async function runWithUser(fn: (user: CurrentUser) => Promise<string | void>): Promise<MessageState> {
   const user = await getCurrentUser();
   if (!user) return { error: 'Please sign in with Discord first.' };
   try {
-    const ok = await fn(user.discordUserId);
+    const ok = await fn(user);
     revalidatePath('/', 'layout');
     return ok ? { ok } : {};
   } catch (e) {
@@ -27,18 +30,23 @@ async function runAsUser(fn: (discordUserId: string) => Promise<string | void>):
   }
 }
 
+async function runAsUser(fn: (discordUserId: string) => Promise<string | void>): Promise<MessageState> {
+  return runWithUser((user) => fn(user.discordUserId));
+}
+
 export async function signFreeAgentFromCardsAction(form: FormData): Promise<MessageState> {
   const teamId = text(form, 'teamId');
   const robloxUserId = Number(text(form, 'robloxUserId'));
   const username = text(form, 'username');
+  const note = text(form, 'note');
   if (!teamId || !Number.isSafeInteger(robloxUserId) || robloxUserId <= 0 || !username) {
     return { error: 'Missing player or team details.' };
   }
   return runAsUser(async (discordUserId) => {
-    const signed = await updateDB((db) =>
-      ownerSignFreeAgent(db, { discordUserId, teamId, robloxUserId, username }),
+    const { player } = await updateDB((db) =>
+      proposeSignOffer(db, { discordUserId, teamId, robloxUserId, username, note }),
     );
-    return `Signed ${signed.username}.`;
+    return `Signing offer sent to ${player.username}. They must accept it before joining your roster.`;
   });
 }
 
@@ -49,15 +57,52 @@ export async function ownerSignFreeAgentAction(_prev: MessageState, form: FormDa
 export async function ownerSignByUsernameAction(_prev: MessageState, form: FormData): Promise<MessageState> {
   const teamId = text(form, 'teamId');
   const username = text(form, 'username');
+  const note = text(form, 'note');
   if (!teamId || !username) return { error: 'Enter a Roblox username.' };
 
   return runAsUser(async (discordUserId) => {
     const found = await lookupRobloxUser(username);
     if (!found) throw new Error(`No Roblox account is called "${username}". Check the spelling.`);
     await updateDB((db) =>
-      ownerSignFreeAgent(db, { discordUserId, teamId, robloxUserId: found.robloxUserId, username: found.username }),
+      proposeSignOffer(db, {
+        discordUserId,
+        teamId,
+        robloxUserId: found.robloxUserId,
+        username: found.username,
+        note,
+      }),
     );
-    return `Signed ${found.username}.`;
+    return `Signing offer sent to ${found.username}. Waiting for them to accept.`;
+  });
+}
+
+export async function respondSignOfferAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  const offerId = text(form, 'offerId');
+  const decision = text(form, 'decision');
+  if (!offerId) return { error: 'Missing signing offer.' };
+
+  return runWithUser(async (user) => {
+    if (decision === 'cancel') {
+      await updateDB((db) => cancelSignOffer(db, { discordUserId: user.discordUserId, offerId }));
+      return 'Signing offer cancelled.';
+    }
+    if (!user.robloxUserId) {
+      throw new Error('Verify your Roblox account on the Account page first to respond to offers.');
+    }
+    const robloxUserId = user.robloxUserId;
+    if (decision === 'accept') {
+      let joinedTeamName = 'team';
+      await updateDB((db) => {
+        const { offer } = acceptSignOffer(db, { robloxUserId, offerId });
+        joinedTeamName = db.teams.find((t) => t.id === offer.teamId)?.name ?? 'team';
+      });
+      return `Offer accepted — welcome to the ${joinedTeamName}!`;
+    }
+    if (decision === 'decline') {
+      await updateDB((db) => declineSignOffer(db, { robloxUserId, offerId }));
+      return 'Signing offer declined.';
+    }
+    throw new Error('Invalid signing offer action.');
   });
 }
 

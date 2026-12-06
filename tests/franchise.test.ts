@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptGameProposal, acceptTradeProposal, cancelGameProposal, cancelTradeProposal,
-  declineGameProposal, declineTradeProposal, ownerReleasePlayer, ownerSignFreeAgent,
-  proposeGame, proposeTrade, removeFranchiseOwner, setFranchiseOwner,
-  updateFranchiseSettings, upsertPlayerCard,
+  acceptGameProposal, acceptSignOffer, acceptTradeProposal, cancelGameProposal, cancelSignOffer,
+  cancelTradeProposal, declineGameProposal, declineSignOffer, declineTradeProposal,
+  ownerReleasePlayer, ownerSignFreeAgent, proposeGame, proposeSignOffer, proposeTrade,
+  removeFranchiseOwner, setFranchiseOwner, updateFranchiseSettings, upsertPlayerCard,
 } from '@/data/franchiseMutations';
-import { createDraft, addToDraftPool, startDraft } from '@/data/mutations';
+import {
+  addToDraftPool, createDraft, makeDraftPick, signPlayer, startDraft,
+} from '@/data/mutations';
 import { createInitialLeague } from '@/data/seed';
 
 function baseLeague() {
@@ -277,5 +279,118 @@ describe('franchise owner self-scheduling with opponent approval', () => {
     cancelGameProposal(db, { discordUserId: '101', proposalId: inv2.id });
     expect(inv2.status).toBe('cancelled');
     expect(db.games).toHaveLength(0);
+  });
+});
+
+describe('player-accepted signing offers', () => {
+  it('requires player acceptance before joining roster and cancels competing offers', () => {
+    const db = baseLeague();
+    setFranchiseOwner(db, { teamId: 'lal', discordUserId: '101' });
+    setFranchiseOwner(db, { teamId: 'bos', discordUserId: '202' });
+    upsertPlayerCard(db, {
+      robloxUserId: 7001,
+      username: 'WantedFA',
+      position: 'PG',
+      lookingForTeam: true,
+    });
+
+    const { player, offer: lalOffer } = proposeSignOffer(db, {
+      discordUserId: '101',
+      teamId: 'lal',
+      robloxUserId: 7001,
+      username: 'WantedFA',
+      note: 'Starter PG role',
+    });
+    expect(lalOffer.status).toBe('pending');
+    expect(lalOffer.note).toBe('Starter PG role');
+    // Player is NOT on roster until they accept
+    expect(db.roster.filter((r) => r.playerId === player.id)).toHaveLength(0);
+    expect(db.transactions).toHaveLength(0);
+    expect(db.cards[0].lookingForTeam).toBe(true);
+
+    // Same team cannot duplicate a pending offer
+    expect(() =>
+      proposeSignOffer(db, { discordUserId: '101', teamId: 'lal', robloxUserId: 7001, username: 'WantedFA' }),
+    ).toThrow(/already has a pending offer/);
+
+    // Competing team can send an offer too
+    const { offer: bosOffer } = proposeSignOffer(db, {
+      discordUserId: '202',
+      teamId: 'bos',
+      robloxUserId: 7001,
+      username: 'WantedFA',
+    });
+
+    // Wrong player cannot accept or decline
+    expect(() => acceptSignOffer(db, { robloxUserId: 9999, offerId: lalOffer.id })).toThrow(/invited player/);
+    expect(() => declineSignOffer(db, { robloxUserId: 9999, offerId: lalOffer.id })).toThrow(/invited player/);
+
+    // Target player accepts LAL offer -> joins LAL, clears lookingForTeam, BOS offer cancelled
+    acceptSignOffer(db, { robloxUserId: 7001, offerId: lalOffer.id });
+    expect(lalOffer.status).toBe('accepted');
+    expect(bosOffer.status).toBe('cancelled');
+    expect(db.roster.find((r) => r.playerId === player.id && r.toWeek === null)?.teamId).toBe('lal');
+    expect(db.transactions.at(-1)).toMatchObject({ type: 'sign', playerId: player.id, toTeamId: 'lal' });
+    expect(db.cards[0].lookingForTeam).toBe(false);
+  });
+
+  it('supports player decline, owner cancel, and guards live draft / direct signing', () => {
+    const db = baseLeague();
+    setFranchiseOwner(db, { teamId: 'lal', discordUserId: '101' });
+    setFranchiseOwner(db, { teamId: 'bos', discordUserId: '202' });
+
+    const { offer: o1 } = proposeSignOffer(db, {
+      discordUserId: '101',
+      teamId: 'lal',
+      robloxUserId: 8001,
+      username: 'DecliningPlayer',
+    });
+    declineSignOffer(db, { robloxUserId: 8001, offerId: o1.id });
+    expect(o1.status).toBe('declined');
+    expect(db.roster).toHaveLength(0);
+
+    // Owner can cancel their own pending offer; other owner cannot
+    const { offer: o2 } = proposeSignOffer(db, {
+      discordUserId: '101',
+      teamId: 'lal',
+      robloxUserId: 8001,
+      username: 'DecliningPlayer',
+    });
+    expect(() => cancelSignOffer(db, { discordUserId: '202', offerId: o2.id })).toThrow(/not a franchise owner/);
+    cancelSignOffer(db, { discordUserId: '101', offerId: o2.id });
+    expect(o2.status).toBe('cancelled');
+
+    // Player added to live draft cannot accept an earlier offer
+    const { player: draftee, offer: preDraftOffer } = proposeSignOffer(db, {
+      discordUserId: '101',
+      teamId: 'lal',
+      robloxUserId: 8002,
+      username: 'DraftedKid',
+    });
+    createDraft(db, { rounds: 1, snake: false });
+    addToDraftPool(db, { robloxUserId: 8002, username: draftee.username });
+    startDraft(db);
+    expect(() => acceptSignOffer(db, { robloxUserId: 8002, offerId: preDraftOffer.id })).toThrow(/live draft pool/);
+
+    // Making the draft pick automatically cancels any pending offers
+    makeDraftPick(db, draftee.id);
+    expect(preDraftOffer.status).toBe('cancelled');
+
+    // Direct admin signing marks matching offer accepted and competing offers cancelled
+    const { offer: adminMatch } = proposeSignOffer(db, {
+      discordUserId: '101',
+      teamId: 'lal',
+      robloxUserId: 8003,
+      username: 'AutoSignedPlayer',
+    });
+    const { offer: otherTeamOffer } = proposeSignOffer(db, {
+      discordUserId: '202',
+      teamId: 'bos',
+      robloxUserId: 8003,
+      username: 'AutoSignedPlayer',
+    });
+    signPlayer(db, { username: 'AutoSignedPlayer', robloxUserId: 8003, teamId: 'lal', week: 1 });
+    expect(adminMatch.status).toBe('accepted');
+    expect(otherTeamOffer.status).toBe('cancelled');
   });
 });

@@ -199,3 +199,14 @@ export type GameProposal = {
   gameId: string | null;
   createdAt: string;
 };
+
+export type SignOffer = {
+  id: string;
+  seasonId: string;
+  teamId: string;
+  playerId: string;
+  robloxUserId: number;
+  note: string;
+  status: ProposalStatus;
+  createdAt: string;
+};

@@ -2,8 +2,11 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import PendingSignOffers from '@/components/PendingSignOffers';
 import PlayerAvatar from '@/components/PlayerAvatar';
-import { getOwnedTeamIds, getPlayerByRobloxId, getRoster, getSeason, getTeams } from '@/data/repo';
+import {
+  getOwnedTeamIds, getPlayerByRobloxId, getPlayerPendingSignOffers, getRoster, getSeason, getTeams,
+} from '@/data/repo';
 import { devLoginAllowed } from '@/lib/auth/admin';
 import { discordLoginReady, getAdmin, getCurrentUser } from '@/lib/auth/current';
 import { publicOrigin } from '@/lib/auth/origin';
@@ -68,9 +71,13 @@ export default async function AccountPage(props: PageProps<'/account'>) {
       robloxUserId ? getAvatars([robloxUserId]) : Promise.resolve(new Map<number, string>()),
       getOwnedTeamIds(user.discordUserId),
     ]);
-    const roster = player && season ? await getRoster(season.id) : [];
+    const [roster, pendingOffers] = await Promise.all([
+      player && season ? getRoster(season.id) : Promise.resolve([]),
+      robloxUserId && season ? getPlayerPendingSignOffers(season.id, robloxUserId) : Promise.resolve([]),
+    ]);
+    const teamById = new Map(teams.map((t) => [t.id, t]));
     const teamId = player ? currentTeamId(roster, player.id) : null;
-    const team = teamId ? teams.find((t) => t.id === teamId) : undefined;
+    const team = teamId ? teamById.get(teamId) : undefined;
     const robloxName = user.robloxUsername ?? player?.username ?? (robloxUserId ? `Roblox #${robloxUserId}` : undefined);
 
     return (
@@ -127,6 +134,8 @@ export default async function AccountPage(props: PageProps<'/account'>) {
               </form>
             </div>
           ) : null}
+
+          <PendingSignOffers offers={pendingOffers} teamById={teamById} />
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 18 }}>
             {ownedTeamIds.length > 0 && (

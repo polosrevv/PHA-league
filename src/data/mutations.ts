@@ -180,22 +180,31 @@ export function resetGame(db: LeagueData, gameId: string) {
   if (game.seriesId) updateSeries(db, game.seriesId);
 }
 
+// Resolves any open signing offers for a player once they join a team or get drafted.
+function resolvePendingSignOffers(
+  db: LeagueData,
+  seasonId: string,
+  playerId: string,
+  signedTeamId: string | null,
+) {
+  for (const offer of db.signOffers ?? []) {
+    if (offer.seasonId !== seasonId || offer.playerId !== playerId || offer.status !== 'pending') continue;
+    offer.status = signedTeamId && offer.teamId === signedTeamId ? 'accepted' : 'cancelled';
+  }
+}
+
 export function signPlayer(
   db: LeagueData,
   input: { username: string; robloxUserId: number; teamId: string; week: number },
 ): Player {
   requireTeam(db, input.teamId);
-  let player = db.players.find((p) => p.robloxUserId === input.robloxUserId);
-  if (player && openEntry(db, player.id)) throw new Error(`${player.username} is already on a team. Trade them instead.`);
-  if (!player) {
-    const next = db.players.reduce((max, p) => Math.max(max, Number(p.id.replace(/\D/g, '')) || 0), 0) + 1;
-    player = { id: `player-${next}`, robloxUserId: input.robloxUserId, username: input.username };
-    db.players.push(player);
-  } else {
-    player.username = input.username; // keep the latest Roblox username
-  }
-  db.roster.push({ seasonId: currentSeason(db).id, teamId: input.teamId, playerId: player.id, fromWeek: input.week, toWeek: null });
+  const existing = db.players.find((p) => p.robloxUserId === input.robloxUserId);
+  if (existing && openEntry(db, existing.id)) throw new Error(`${existing.username} is already on a team. Trade them instead.`);
+  const player = ensurePlayerProfile(db, { username: input.username, robloxUserId: input.robloxUserId });
+  const seasonId = currentSeason(db).id;
+  db.roster.push({ seasonId, teamId: input.teamId, playerId: player.id, fromWeek: input.week, toWeek: null });
   addTransaction(db, { week: input.week, type: 'sign', playerId: player.id, fromTeamId: null, toTeamId: input.teamId });
+  resolvePendingSignOffers(db, seasonId, player.id, input.teamId);
   return player;
 }
 
@@ -641,6 +650,7 @@ export function makeDraftPick(db: LeagueData, playerId: string): Draft['picks'][
   draft.pool = draft.pool.filter((id) => id !== playerId);
   db.roster.push({ seasonId: draft.seasonId, teamId: slot.teamId, playerId, fromWeek: week, toWeek: null });
   addTransaction(db, { week, type: 'draft', playerId, fromTeamId: null, toTeamId: slot.teamId });
+  resolvePendingSignOffers(db, draft.seasonId, playerId, null);
   if (!onTheClock(draft)) draft.status = 'complete';
   return pick;
 }

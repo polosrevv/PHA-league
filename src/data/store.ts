@@ -29,6 +29,7 @@ function withDefaults(data: LeagueData): LeagueData {
   data.tradeProposals ??= [];
   data.gameProposals ??= [];
   data.franchiseSettings ??= [];
+  data.signOffers ??= [];
   return data;
 }
 

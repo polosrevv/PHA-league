@@ -4,7 +4,7 @@ import type { MessageState } from '../admin/actions';
 import adminStyles from '../admin/admin.module.css';
 import {
   ownerReleasePlayerAction, ownerSignByUsernameAction, ownerSignFreeAgentAction, proposeGameAction,
-  proposeTradeAction, respondGameAction, respondTradeAction, updateFranchiseSettingsAction,
+  proposeTradeAction, respondGameAction, respondSignOfferAction, respondTradeAction, updateFranchiseSettingsAction,
 } from './actions';
 import styles from './page.module.css';
 
@@ -20,13 +20,17 @@ export function SignByUsernameForm({ teamId }: { teamId: string }) {
     <form action={sign} className={adminStyles.stack} key={state.ok ?? 'sign-user'}>
       <input type="hidden" name="teamId" value={teamId} />
       <Notice state={state} />
-      <div className={adminStyles.row}>
-        <label className={adminStyles.field} style={{ flex: 1 }}>
-          Sign any player by Roblox username
+      <div className={adminStyles.row} style={{ alignItems: 'flex-end' }}>
+        <label className={adminStyles.field} style={{ flex: '1 1 200px' }}>
+          Roblox username
           <input name="username" className={adminStyles.input} required autoComplete="off" placeholder="Exact Roblox username" />
         </label>
-        <button type="submit" className={adminStyles.button} disabled={busy} style={{ alignSelf: 'flex-end' }}>
-          {busy ? 'Signing...' : 'Sign player'}
+        <label className={adminStyles.field} style={{ flex: '1 1 220px' }}>
+          Note (optional)
+          <input name="note" maxLength={200} className={adminStyles.input} placeholder="e.g. Starting PG spot" />
+        </label>
+        <button type="submit" className={adminStyles.button} disabled={busy}>
+          {busy ? 'Sending offer...' : 'Send offer'}
         </button>
       </div>
     </form>
@@ -38,22 +42,61 @@ export function SignFreeAgentButton({
   teamShortName,
   robloxUserId,
   username,
+  offerPending = false,
 }: {
   teamId: string;
   teamShortName: string;
   robloxUserId: number;
   username: string;
+  offerPending?: boolean;
 }) {
   const [state, sign, busy] = useActionState<MessageState, FormData>(ownerSignFreeAgentAction, {});
+  const pending = offerPending || Boolean(state.ok);
   return (
     <form action={sign}>
       <input type="hidden" name="teamId" value={teamId} />
       <input type="hidden" name="robloxUserId" value={robloxUserId} />
       <input type="hidden" name="username" value={username} />
       {state.error && <span className="loss" style={{ fontSize: '0.8rem', marginRight: 8 }}>{state.error}</span>}
-      <button type="submit" className={adminStyles.button} disabled={busy}>
-        {busy ? 'Signing...' : `Sign to ${teamShortName}`}
+      {state.ok && <span style={{ color: 'var(--win)', fontSize: '0.8rem', marginRight: 8 }}>{state.ok}</span>}
+      <button
+        type="submit"
+        className={pending ? adminStyles.ghost : adminStyles.button}
+        disabled={busy || pending}
+      >
+        {pending ? 'Offer pending' : busy ? 'Sending...' : `Offer ${teamShortName}`}
       </button>
+    </form>
+  );
+}
+
+export function SignOfferControls({
+  offerId,
+  mode,
+}: {
+  offerId: string;
+  mode: 'player' | 'owner';
+}) {
+  const [state, act, busy] = useActionState<MessageState, FormData>(respondSignOfferAction, {});
+  return (
+    <form action={act} className={adminStyles.row} style={{ gap: 8 }}>
+      <input type="hidden" name="offerId" value={offerId} />
+      {state.error && <span className="loss" style={{ fontSize: '0.85rem' }}>{state.error}</span>}
+      {state.ok && <span style={{ color: 'var(--win)', fontSize: '0.85rem', fontWeight: 600 }}>{state.ok}</span>}
+      {mode === 'player' ? (
+        <>
+          <button type="submit" name="decision" value="accept" className={adminStyles.button} disabled={busy}>
+            {busy ? 'Accepting...' : 'Accept & join'}
+          </button>
+          <button type="submit" name="decision" value="decline" className={adminStyles.danger} disabled={busy}>
+            Decline
+          </button>
+        </>
+      ) : (
+        <button type="submit" name="decision" value="cancel" className={adminStyles.ghost} disabled={busy}>
+          Cancel offer
+        </button>
+      )}
     </form>
   );
 }

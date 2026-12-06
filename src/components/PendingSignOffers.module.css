@@ -1,0 +1,52 @@
+.card {
+  width: 100%;
+  margin: 16px 0 20px;
+  padding: 16px 18px;
+  text-align: left;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--gold) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--line));
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.subtitle {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: var(--muted);
+}

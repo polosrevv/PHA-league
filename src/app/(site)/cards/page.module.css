@@ -88,8 +88,20 @@
   color: #fff;
   cursor: pointer;
 }
+.signBtn:hover:not(:disabled) { opacity: 0.92; }
+.signBtn:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: default;
+}
 @media (prefers-color-scheme: dark) {
   .signBtn { background: var(--gold); color: var(--brand); border-color: var(--gold); }
+  .signBtn:disabled {
+    background: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--line);
+  }
 }
 
 .noticeOk, .noticeErr {

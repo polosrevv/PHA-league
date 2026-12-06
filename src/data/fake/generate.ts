@@ -3,7 +3,8 @@
 import { points, teamScore } from '@/lib/stats';
 import type {
   Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
-  PlayerGameStats, PlayoffSeries, RosterEntry, Season, StatLine, Team, TeamOfTheWeek, TradeProposal, Transaction,
+  PlayerGameStats, PlayoffSeries, RosterEntry, Season, SignOffer, StatLine, Team, TeamOfTheWeek, TradeProposal,
+  Transaction,
 } from '@/lib/types';
 import { NBA_TEAMS, toLeagueTeam } from '../nba';
 import { NAME_ENDS, NAME_STARTS } from './names';
@@ -27,6 +28,7 @@ export type LeagueData = {
   tradeProposals: TradeProposal[];
   gameProposals: GameProposal[];
   franchiseSettings: FranchiseSettings[];
+  signOffers: SignOffer[];
 };
 
 type Options = { teams: number; totalWeeks: number; weeksPlayed: number; seed: number };
@@ -96,7 +98,7 @@ export function generateLeagueData(opts: Options): LeagueData {
   ];
   return {
     teams, players, seasons: [season], roster, games, stats, transactions, totw, news,
-    awards: [], series: [], drafts: [], owners: [], cards: [], tradeProposals: [], gameProposals: [], franchiseSettings: [],
+    awards: [], series: [], drafts: [], owners: [], cards: [], tradeProposals: [], gameProposals: [], franchiseSettings: [], signOffers: [],
   };
 }
 

@@ -8,7 +8,7 @@ import TeamLogo from '@/components/TeamLogo';
 import { MAX_ROSTER_SIZE } from '@/data/franchiseMutations';
 import {
   getDraft, getFranchiseSettings, getGameProposals, getGames, getOwnedTeamIds, getPlayerCards,
-  getPlayers, getRoster, getSeason, getTeams, getTradeProposals,
+  getPlayers, getRoster, getSeason, getSignOffers, getTeams, getTradeProposals,
 } from '@/data/repo';
 import { getCurrentUser } from '@/lib/auth/current';
 import { draftSlots } from '@/lib/draft';
@@ -18,7 +18,7 @@ import { computeStandings } from '@/lib/standings';
 import adminStyles from '../admin/admin.module.css';
 import {
   FranchiseSettingsForm, GameProposalControls, ProposeGameForm, ProposeTradeForm,
-  ReleasePlayerForm, SignByUsernameForm, SignFreeAgentButton, TradeProposalControls,
+  ReleasePlayerForm, SignByUsernameForm, SignFreeAgentButton, SignOfferControls, TradeProposalControls,
 } from './FranchiseForms';
 import styles from './page.module.css';
 
@@ -79,12 +79,12 @@ export default async function FranchisePage(props: PageProps<'/franchise'>) {
   const [season, teams, players, cards, allSettings] = await Promise.all([
     getSeason(), getTeams(), getPlayers(), getPlayerCards(), getFranchiseSettings(),
   ]);
-  const [games, roster, tradeProposals, gameProposals, draft] = season
+  const [games, roster, tradeProposals, gameProposals, signOffers, draft] = season
     ? await Promise.all([
         getGames(season.id), getRoster(season.id), getTradeProposals(season.id),
-        getGameProposals(season.id), getDraft(season.id),
+        getGameProposals(season.id), getSignOffers(season.id), getDraft(season.id),
       ])
-    : [[], [], [], [], null];
+    : [[], [], [], [], [], null];
 
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerById = new Map(players.map((p) => [p.id, p]));
@@ -132,6 +132,10 @@ export default async function FranchisePage(props: PageProps<'/franchise'>) {
   const pastGames = gameProposals.filter(
     (g) => (g.proposedByTeamId === team.id || g.toTeamId === team.id) && g.status !== 'pending',
   );
+
+  const outgoingSignOffers = signOffers.filter((o) => o.teamId === team.id && o.status === 'pending');
+  const pastSignOffers = signOffers.filter((o) => o.teamId === team.id && o.status !== 'pending');
+  const pendingOfferPlayerIds = new Set(outgoingSignOffers.map((o) => o.playerId));
 
   const weeks = season
     ? Array.from({ length: Math.max(0, season.totalWeeks - season.currentWeek + 1) }, (_, i) => season.currentWeek + i)
@@ -262,18 +266,64 @@ export default async function FranchisePage(props: PageProps<'/franchise'>) {
                 );
               })}
               {myRosterPlayers.length === 0 && (
-                <li className="muted">No players on your roster yet. Sign a free agent below.</li>
+                <li className="muted">No players on your roster yet. Send a signing offer to a free agent below.</li>
               )}
             </ul>
           </section>
 
           <section className={adminStyles.panel}>
-            <h3 style={{ marginTop: 0 }}>Sign by Roblox username</h3>
+            <h3 style={{ marginTop: 0 }}>Send signing offer by Roblox username</h3>
             <p className="muted" style={{ marginTop: 0 }}>
-              Know a player&apos;s exact Roblox username? Sign them directly even if they haven&apos;t made a player card yet.
+              Know a player&apos;s exact Roblox username? Send them a roster offer — they join once they accept on their
+              Account or Player Cards page.
             </p>
             <SignByUsernameForm teamId={team.id} />
           </section>
+
+          {(outgoingSignOffers.length > 0 || pastSignOffers.length > 0) && (
+            <section className={adminStyles.panel}>
+              <h3 style={{ marginTop: 0 }}>Outgoing signing offers ({outgoingSignOffers.length} pending)</h3>
+              <ul className={adminStyles.games}>
+                {outgoingSignOffers.map((offer) => {
+                  const target = playerById.get(offer.playerId);
+                  return (
+                    <li key={offer.id}>
+                      <div style={{ flex: 1, minWidth: 220 }}>
+                        <span className={`${styles.badge} ${styles.badgePending}`}>Pending</span>{' '}
+                        <strong>{target?.username ?? `User ${offer.robloxUserId}`}</strong>
+                        {offer.note && (
+                          <div className="muted" style={{ fontSize: '0.86rem', marginTop: 2 }}>
+                            Note: {offer.note}
+                          </div>
+                        )}
+                      </div>
+                      <SignOfferControls offerId={offer.id} mode="owner" />
+                    </li>
+                  );
+                })}
+                {pastSignOffers.slice(0, 8).map((offer) => {
+                  const target = playerById.get(offer.playerId);
+                  const statusClass =
+                    offer.status === 'accepted'
+                      ? styles.badgeAccepted
+                      : offer.status === 'declined'
+                        ? styles.badgeDeclined
+                        : '';
+                  return (
+                    <li key={offer.id}>
+                      <div style={{ flex: 1 }}>
+                        <span className={`${styles.badge} ${statusClass}`}>{offer.status}</span>{' '}
+                        <strong>{target?.username ?? `User ${offer.robloxUserId}`}</strong>
+                        {offer.note && (
+                          <span className="muted" style={{ fontSize: '0.85rem' }}> — {offer.note}</span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <section className={adminStyles.stack}>
             <div className={adminStyles.row} style={{ justifyContent: 'space-between' }}>
@@ -300,6 +350,7 @@ export default async function FranchisePage(props: PageProps<'/franchise'>) {
                         teamShortName={team.shortName}
                         robloxUserId={player.robloxUserId}
                         username={player.username}
+                        offerPending={pendingOfferPlayerIds.has(player.id)}
                       />
                     }
                   />

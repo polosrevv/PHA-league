@@ -2,11 +2,11 @@
 // two-owner trade proposals, self-scheduled game proposals, and team settings.
 import {
   CARD_THEMES, PLAYER_POSITIONS, type CardTheme, type GameProposal, type Player, type PlayerCard,
-  type PlayerPosition, type TradeProposal,
+  type PlayerPosition, type SignOffer, type TradeProposal,
 } from '@/lib/types';
 import type { LeagueData } from './fake/generate';
 import {
-  addScheduledGame, currentSeason, openEntry, releasePlayer, requireTeam, signPlayer, tradePlayer,
+  addScheduledGame, currentSeason, ensurePlayerProfile, openEntry, releasePlayer, requireTeam, signPlayer, tradePlayer,
 } from './mutations';
 
 export const MAX_ROSTER_SIZE = 15;
@@ -132,37 +132,163 @@ export function upsertPlayerCard(db: LeagueData, input: CardInput): { player: Pl
 
 // ---------- Franchise owner roster moves & team settings ----------
 
-export function ownerSignFreeAgent(
+function ensureSigningEligible(
   db: LeagueData,
-  input: { discordUserId: string; teamId: string; robloxUserId: number; username: string },
-): Player {
-  requireOwner(db, input.discordUserId, input.teamId);
+  teamId: string,
+  robloxUserId: number,
+  rosterFullMessage = `Your roster already has ${MAX_ROSTER_SIZE} players.`,
+): { season: ReturnType<typeof currentSeason>; existing: Player | undefined } {
   const season = currentSeason(db);
   if (season.status === 'complete') throw new Error('This season is finished. Start the next season first.');
-  if (teamRosterCount(db, season.id, input.teamId) >= MAX_ROSTER_SIZE) {
-    throw new Error(`Your roster already has ${MAX_ROSTER_SIZE} players.`);
+  if (teamRosterCount(db, season.id, teamId) >= MAX_ROSTER_SIZE) {
+    throw new Error(rosterFullMessage);
   }
-
-  const existing = db.players.find((p) => p.robloxUserId === input.robloxUserId);
+  const existing = db.players.find((p) => p.robloxUserId === robloxUserId);
+  if (existing && openEntry(db, existing.id)) {
+    throw new Error(`${existing.username} is already on a team. Trade them instead.`);
+  }
   const draft = db.drafts.find((d) => d.seasonId === season.id);
   if (existing && draft?.status === 'live' && draft.pool.includes(existing.id)) {
     throw new Error(`${existing.username} is in the live draft pool — draft them instead.`);
   }
+  return { season, existing };
+}
 
+function finalizeSigning(
+  db: LeagueData,
+  seasonId: string,
+  week: number,
+  input: { teamId: string; robloxUserId: number; username: string },
+): Player {
   const signed = signPlayer(db, {
     robloxUserId: input.robloxUserId,
     username: input.username,
     teamId: input.teamId,
-    week: season.currentWeek,
+    week,
   });
 
   // Automatically remove from non-live draft pool if present and mark no longer looking for a team.
+  const draft = db.drafts.find((d) => d.seasonId === seasonId);
   if (draft && draft.status !== 'complete') {
     draft.pool = draft.pool.filter((id) => id !== signed.id);
   }
   const card = db.cards.find((c) => c.robloxUserId === signed.robloxUserId);
   if (card) card.lookingForTeam = false;
   return signed;
+}
+
+function requirePendingOffer(db: LeagueData, offerId: string): SignOffer {
+  db.signOffers ??= [];
+  const offer = db.signOffers.find((o) => o.id === offerId);
+  if (!offer) throw new Error('That signing offer does not exist.');
+  if (offer.status !== 'pending') throw new Error(`This signing offer has already been ${offer.status}.`);
+  return offer;
+}
+
+function requireInvitedPendingOffer(db: LeagueData, offerId: string, robloxUserId: number): SignOffer {
+  db.signOffers ??= [];
+  const offer = db.signOffers.find((o) => o.id === offerId);
+  if (!offer) throw new Error('That signing offer does not exist.');
+  if (offer.robloxUserId !== robloxUserId) {
+    throw new Error('Only the invited player can respond to this signing offer.');
+  }
+  if (offer.status !== 'pending') throw new Error(`This signing offer has already been ${offer.status}.`);
+  return offer;
+}
+
+export function ownerSignFreeAgent(
+  db: LeagueData,
+  input: { discordUserId: string; teamId: string; robloxUserId: number; username: string },
+): Player {
+  requireOwner(db, input.discordUserId, input.teamId);
+  const { season } = ensureSigningEligible(db, input.teamId, input.robloxUserId);
+  return finalizeSigning(db, season.id, season.currentWeek, input);
+}
+
+// Sends a contract/signing offer from a franchise owner that the player must accept before joining.
+export function proposeSignOffer(
+  db: LeagueData,
+  input: {
+    discordUserId: string;
+    teamId: string;
+    robloxUserId: number;
+    username: string;
+    note?: string;
+    now?: string;
+  },
+): { player: Player; offer: SignOffer } {
+  requireOwner(db, input.discordUserId, input.teamId);
+  requireTeam(db, input.teamId);
+  const { season } = ensureSigningEligible(db, input.teamId, input.robloxUserId);
+  const player = ensurePlayerProfile(db, { username: input.username, robloxUserId: input.robloxUserId });
+
+  db.signOffers ??= [];
+  const duplicate = db.signOffers.some(
+    (o) =>
+      o.seasonId === season.id &&
+      o.teamId === input.teamId &&
+      o.playerId === player.id &&
+      o.status === 'pending',
+  );
+  if (duplicate) {
+    const teamName = db.teams.find((t) => t.id === input.teamId)?.shortName ?? 'Your team';
+    throw new Error(`${teamName} already has a pending offer out to ${player.username}.`);
+  }
+
+  const offer: SignOffer = {
+    id: nextPrefixedId(db.signOffers, 'offer'),
+    seasonId: season.id,
+    teamId: input.teamId,
+    playerId: player.id,
+    robloxUserId: player.robloxUserId,
+    note: (input.note ?? '').trim().slice(0, 200),
+    status: 'pending',
+    createdAt: input.now ?? new Date().toISOString(),
+  };
+  db.signOffers.unshift(offer);
+  return { player, offer };
+}
+
+export function acceptSignOffer(
+  db: LeagueData,
+  input: { robloxUserId: number; offerId: string },
+): { player: Player; offer: SignOffer } {
+  const offer = requireInvitedPendingOffer(db, input.offerId, input.robloxUserId);
+
+  requireTeam(db, offer.teamId);
+  const team = db.teams.find((t) => t.id === offer.teamId);
+  const season = currentSeason(db);
+  if (season.id !== offer.seasonId) {
+    throw new Error('This signing offer is from a previous season.');
+  }
+
+  const playerRecord = db.players.find((p) => p.id === offer.playerId);
+  const username = playerRecord?.username ?? `User ${offer.robloxUserId}`;
+  ensureSigningEligible(
+    db,
+    offer.teamId,
+    offer.robloxUserId,
+    `${team?.name ?? 'That team'} already has ${MAX_ROSTER_SIZE} players.`,
+  );
+
+  const player = finalizeSigning(db, season.id, season.currentWeek, {
+    teamId: offer.teamId,
+    robloxUserId: offer.robloxUserId,
+    username,
+  });
+  offer.status = 'accepted';
+  return { player, offer };
+}
+
+export function declineSignOffer(db: LeagueData, input: { robloxUserId: number; offerId: string }) {
+  const offer = requireInvitedPendingOffer(db, input.offerId, input.robloxUserId);
+  offer.status = 'declined';
+}
+
+export function cancelSignOffer(db: LeagueData, input: { discordUserId: string; offerId: string }) {
+  const offer = requirePendingOffer(db, input.offerId);
+  requireOwner(db, input.discordUserId, offer.teamId);
+  offer.status = 'cancelled';
 }
 
 export function ownerReleasePlayer(
