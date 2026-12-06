@@ -38,33 +38,90 @@ export function openEntry(db: LeagueData, playerId: string) {
   return db.roster.find((r) => r.playerId === playerId && r.toWeek === null && r.seasonId === currentSeason(db).id);
 }
 
+function pendingAutoSignAction(
+  db: LeagueData,
+  game: Game,
+  line: PlayerGameStats,
+  respectReleaseHistory: boolean,
+): 'sign' | 'extend' | null {
+  if (!hasAnyStat(line.stats)) return null;
+  if (!db.players.some((p) => p.id === line.playerId)) return null;
+  if (!db.teams.some((t) => t.id === line.teamId)) return null;
+  const existingEntry = openEntry(db, line.playerId);
+  if (existingEntry) {
+    return existingEntry.teamId === line.teamId && existingEntry.fromWeek > game.week ? 'extend' : null;
+  }
+  if (respectReleaseHistory && db.roster.some((r) => r.seasonId === game.seasonId && r.playerId === line.playerId)) {
+    return null;
+  }
+  return 'sign';
+}
+
+function applyAutoSignLine(
+  db: LeagueData,
+  game: Game,
+  line: PlayerGameStats,
+  respectReleaseHistory: boolean,
+): boolean {
+  const action = pendingAutoSignAction(db, game, line, respectReleaseHistory);
+  if (!action) return false;
+  const player = db.players.find((p) => p.id === line.playerId)!;
+  if (action === 'extend') {
+    openEntry(db, player.id)!.fromWeek = game.week;
+    return true;
+  }
+  signPlayer(db, {
+    username: player.username,
+    robloxUserId: player.robloxUserId,
+    teamId: line.teamId,
+    week: game.week,
+  });
+  const draft = db.drafts?.find((d) => d.seasonId === game.seasonId);
+  if (draft && draft.status !== 'complete') {
+    draft.pool = draft.pool.filter((id) => id !== player.id);
+  }
+  const card = db.cards?.find((c) => c.robloxUserId === player.robloxUserId);
+  if (card) card.lookingForTeam = false;
+  return true;
+}
+
 // Automatically signs unsigned players who put up non-zero stats in a game to the team they played for.
 function autoSignGamePlayers(db: LeagueData, game: Game, lines: PlayerGameStats[]) {
-  if (game.seasonId !== currentSeason(db).id) return;
-  const draft = db.drafts?.find((d) => d.seasonId === game.seasonId);
-  for (const line of lines) {
-    if (!hasAnyStat(line.stats)) continue;
-    const player = db.players.find((p) => p.id === line.playerId);
-    if (!player) continue;
-    const existingEntry = openEntry(db, player.id);
-    if (existingEntry) {
-      if (existingEntry.teamId === line.teamId && existingEntry.fromWeek > game.week) {
-        existingEntry.fromWeek = game.week;
-      }
-      continue;
-    }
-    signPlayer(db, {
-      username: player.username,
-      robloxUserId: player.robloxUserId,
-      teamId: line.teamId,
-      week: game.week,
-    });
-    if (draft && draft.status !== 'complete') {
-      draft.pool = draft.pool.filter((id) => id !== player.id);
-    }
-    const card = db.cards?.find((c) => c.robloxUserId === player.robloxUserId);
-    if (card) card.lookingForTeam = false;
+  const season = currentSeason(db);
+  if (!season || game.seasonId !== season.id) return;
+  for (const line of lines) applyAutoSignLine(db, game, line, false);
+}
+
+function currentSeasonFinalGames(db: LeagueData): Game[] {
+  const season = currentSeason(db);
+  if (!season) return [];
+  return db.games
+    .filter((g) => g.seasonId === season.id && g.status === 'final')
+    .sort((a, b) => a.week - b.week);
+}
+
+// True when previously saved games contain unsigned players with non-zero stats needing backfill.
+export function needsUnsignedGameSync(db: LeagueData): boolean {
+  const games = currentSeasonFinalGames(db);
+  if (games.length === 0) return false;
+  const gameById = new Map(games.map((g) => [g.id, g]));
+  for (const line of db.stats) {
+    const game = gameById.get(line.gameId);
+    if (game && pendingAutoSignAction(db, game, line, true)) return true;
   }
+  return false;
+}
+
+// Retroactively signs unsigned players from already-saved final games (without re-signing released players).
+export function syncUnsignedGamePlayers(db: LeagueData): number {
+  const games = currentSeasonFinalGames(db);
+  let updated = 0;
+  for (const game of games) {
+    for (const line of db.stats) {
+      if (line.gameId === game.id && applyAutoSignLine(db, game, line, true)) updated++;
+    }
+  }
+  return updated;
 }
 
 function saveFinalGame(

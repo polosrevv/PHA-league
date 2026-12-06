@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
   addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, ensurePlayerProfile,
-  recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer,
-  tradePlayer, updateGameResult,
+  needsUnsignedGameSync, recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame, setAward,
+  setTeamOfTheWeek, signPlayer, syncUnsignedGamePlayers, tradePlayer, updateGameResult,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
 
@@ -253,5 +253,53 @@ describe('schedule editing', () => {
 
     // Player with all zeros on the statsheet is NOT auto-signed
     expect(db.roster.some((r) => r.playerId === zeroSpectator.id)).toBe(false);
+  });
+
+  it('retroactively backfills unsigned players from already-saved final games without re-signing released players', () => {
+    const db = fresh();
+    const game = db.games.find((g) => g.status === 'final')!;
+    const legacyUnsigned = ensurePlayerProfile(db, { username: 'ExistingGameWalkOn', robloxUserId: 9201 });
+    const zeroViewer = ensurePlayerProfile(db, { username: 'ExistingZero', robloxUserId: 9202 });
+    const laterReleased = signPlayer(db, {
+      username: 'LaterReleased',
+      robloxUserId: 9203,
+      teamId: game.homeTeamId,
+      week: game.week,
+    });
+    releasePlayer(db, laterReleased.id, game.week + 1);
+
+    db.stats.push(
+      {
+        gameId: game.id,
+        playerId: legacyUnsigned.id,
+        teamId: game.homeTeamId,
+        stats: { ...emptyLine(), ThreesMade: 2, ThreesAttempted: 4 },
+      },
+      {
+        gameId: game.id,
+        playerId: zeroViewer.id,
+        teamId: game.awayTeamId,
+        stats: emptyLine(),
+      },
+      {
+        gameId: game.id,
+        playerId: laterReleased.id,
+        teamId: game.homeTeamId,
+        stats: { ...emptyLine(), Assists: 2 },
+      },
+    );
+
+    expect(needsUnsignedGameSync(db)).toBe(true);
+    expect(syncUnsignedGamePlayers(db)).toBe(1);
+    expect(needsUnsignedGameSync(db)).toBe(false);
+    expect(syncUnsignedGamePlayers(db)).toBe(0);
+
+    // Unsigned scorer is now signed; all-zero spectator & previously-released player remain unsigned.
+    expect(db.roster.find((r) => r.playerId === legacyUnsigned.id && r.toWeek === null)).toMatchObject({
+      teamId: game.homeTeamId,
+      fromWeek: game.week,
+    });
+    expect(db.roster.some((r) => r.playerId === zeroViewer.id)).toBe(false);
+    expect(db.roster.some((r) => r.playerId === laterReleased.id && r.toWeek === null)).toBe(false);
   });
 });

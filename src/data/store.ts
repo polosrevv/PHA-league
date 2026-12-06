@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
 import type { LeagueData } from './fake/generate';
+import { needsUnsignedGameSync, syncUnsignedGamePlayers } from './mutations';
 import { createInitialLeague } from './seed';
 import { createSupabaseBackend, type Backend } from './supabaseBackend';
 
@@ -95,7 +96,13 @@ function getBackend(): Backend {
 }
 
 // cache() means one page load reads the data once, even if many parts of the page ask for it.
-export const readDB = cache(async (): Promise<LeagueData> => withDefaults(await getBackend().read()));
+export const readDB = cache(async (): Promise<LeagueData> => {
+  const b = getBackend();
+  const data = withDefaults(await b.read());
+  if (!needsUnsignedGameSync(data)) return data;
+  await b.update((db) => syncUnsignedGamePlayers(withDefaults(db)));
+  return withDefaults(await b.read());
+});
 
 // Runs a change on the latest data and saves it. If the change throws, nothing is saved.
 export function updateDB<T>(change: (db: LeagueData) => T): Promise<T> {
