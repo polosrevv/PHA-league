@@ -222,4 +222,36 @@ describe('schedule editing', () => {
     expect(updated.id).toBe(created.id);
     expect(updated.username).toBe('WalkOnSubRenamed');
   });
+
+  it('auto-signs unsigned players who put up non-zero stats when a game is saved, ignoring all-zero spectators', () => {
+    const db = fresh();
+    const game = db.games.find((g) => g.status === 'scheduled')!;
+    const scorer = ensurePlayerProfile(db, { username: 'WalkOnScorer', robloxUserId: 9101 });
+    const zeroSpectator = ensurePlayerProfile(db, { username: 'BenchZero', robloxUserId: 9102 });
+    const homePlayer = db.roster.find((r) => r.teamId === game.homeTeamId && r.toWeek === null)!.playerId;
+    const awayPlayer = db.roster.find((r) => r.teamId === game.awayTeamId && r.toWeek === null)!.playerId;
+
+    // Away starter puts up points, WalkOnScorer (unsigned) puts up assists, BenchZero has all 0s.
+    applyGameResult(db, game.id, {
+      homeScore: 10,
+      awayScore: 4,
+      potgPlayerId: homePlayer,
+      lines: [
+        { gameId: game.id, playerId: homePlayer, teamId: game.homeTeamId, stats: { ...emptyLine(), TwosMade: 5, TwosAttempted: 5 } },
+        { gameId: game.id, playerId: scorer.id, teamId: game.homeTeamId, stats: { ...emptyLine(), Assists: 3 } },
+        { gameId: game.id, playerId: zeroSpectator.id, teamId: game.homeTeamId, stats: emptyLine() },
+        { gameId: game.id, playerId: awayPlayer, teamId: game.awayTeamId, stats: { ...emptyLine(), TwosMade: 2, TwosAttempted: 2 } },
+      ],
+    });
+
+    // Scorer with non-zero stats is automatically signed to homeTeamId
+    expect(db.roster.find((r) => r.playerId === scorer.id && r.toWeek === null)).toMatchObject({
+      teamId: game.homeTeamId,
+      fromWeek: game.week,
+    });
+    expect(db.transactions.some((t) => t.type === 'sign' && t.playerId === scorer.id && t.toTeamId === game.homeTeamId)).toBe(true);
+
+    // Player with all zeros on the statsheet is NOT auto-signed
+    expect(db.roster.some((r) => r.playerId === zeroSpectator.id)).toBe(false);
+  });
 });

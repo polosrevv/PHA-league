@@ -346,7 +346,8 @@ export default function ManualStatsForm({
 
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
         Check <strong>Played</strong> or type any stat for players who took the floor (typing a shot made bumps its
-        attempts automatically). Team scores update live from points scored.
+        attempts automatically). Team scores update live, and unsigned players who put up stats are automatically signed
+        to that team when saved.
       </p>
 
       {renderSide('away', away, awayList, awayRows, setAwayRows, awayScore - homeScore)}

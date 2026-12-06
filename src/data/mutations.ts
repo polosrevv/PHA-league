@@ -3,6 +3,7 @@
 import { onTheClock } from '@/lib/draft';
 import { buildBracket, seedTeams } from '@/lib/playoffs';
 import { computeStandings } from '@/lib/standings';
+import { hasAnyStat } from '@/lib/stats';
 import {
   AWARDS, type AwardKey, type Draft, type Game, type NewsItem, type Player, type PlayerGameStats, type PlayoffSeries,
 } from '@/lib/types';
@@ -37,12 +38,42 @@ export function openEntry(db: LeagueData, playerId: string) {
   return db.roster.find((r) => r.playerId === playerId && r.toWeek === null && r.seasonId === currentSeason(db).id);
 }
 
+// Automatically signs unsigned players who put up non-zero stats in a game to the team they played for.
+function autoSignGamePlayers(db: LeagueData, game: Game, lines: PlayerGameStats[]) {
+  if (game.seasonId !== currentSeason(db).id) return;
+  const draft = db.drafts?.find((d) => d.seasonId === game.seasonId);
+  for (const line of lines) {
+    if (!hasAnyStat(line.stats)) continue;
+    const player = db.players.find((p) => p.id === line.playerId);
+    if (!player) continue;
+    const existingEntry = openEntry(db, player.id);
+    if (existingEntry) {
+      if (existingEntry.teamId === line.teamId && existingEntry.fromWeek > game.week) {
+        existingEntry.fromWeek = game.week;
+      }
+      continue;
+    }
+    signPlayer(db, {
+      username: player.username,
+      robloxUserId: player.robloxUserId,
+      teamId: line.teamId,
+      week: game.week,
+    });
+    if (draft && draft.status !== 'complete') {
+      draft.pool = draft.pool.filter((id) => id !== player.id);
+    }
+    const card = db.cards?.find((c) => c.robloxUserId === player.robloxUserId);
+    if (card) card.lookingForTeam = false;
+  }
+}
+
 function saveFinalGame(
   db: LeagueData,
   game: Game,
   result: { lines: PlayerGameStats[]; homeScore: number; awayScore: number; potgPlayerId: string },
 ) {
   if (result.homeScore === result.awayScore) throw new Error('A game cannot end in a tie.');
+  autoSignGamePlayers(db, game, result.lines);
   db.stats = db.stats.filter((s) => s.gameId !== game.id).concat(result.lines);
   Object.assign(game, {
     status: 'final',

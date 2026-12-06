@@ -65,6 +65,10 @@ export function emptyLine(): StatLine {
   return line;
 }
 
+export function hasAnyStat(s: StatLine): boolean {
+  return STAT_FIELDS.some((field) => s[field] !== 0);
+}
+
 export function sumLines(lines: StatLine[]): StatLine {
   const total = emptyLine();
   for (const line of lines) {
