@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import {
   addDraftTeam, addNews, addPlayoffGame, addToDraftPool, createDraft, deleteDraft, finishDraft, makeDraftPick,
   moveDraftTeam, removeDraftTeam, removeFromDraftPool, setDraftOrder, startDraft, undoDraftPick, addScheduledGame,
-  advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, recordForfeit, releasePlayer, removeAward,
+  advanceWeek, applyGameResult, deleteNews, ensurePlayerProfile, recordForfeit, releasePlayer, removeAward,
   removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
   updateDraftSettings, updateGameResult,
 } from '@/data/mutations';
@@ -180,11 +180,8 @@ export async function addPlayerToStatSheetAction(
     const player = await updateDB((db) => {
       const latestGame = db.games.find((g) => g.id === gameId);
       if (!latestGame) throw new Error('That game does not exist.');
-      return ensurePlayerOnGameRoster(db, {
-        ...resolved,
-        teamId,
-        week: latestGame.week,
-      });
+      // Players do not need to be signed to a roster to be added onto the game's statsheet.
+      return ensurePlayerProfile(db, resolved);
     });
     revalidatePath('/', 'layout');
     return { ok: true, playerId: player.id, username: player.username };

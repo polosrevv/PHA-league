@@ -111,6 +111,22 @@ export function signPlayer(
   return player;
 }
 
+// Finds or creates a player profile by Roblox account without signing them to any team roster.
+export function ensurePlayerProfile(
+  db: LeagueData,
+  input: { username: string; robloxUserId: number },
+): Player {
+  const existing = db.players.find((p) => p.robloxUserId === input.robloxUserId);
+  if (existing) {
+    existing.username = input.username;
+    return existing;
+  }
+  const next = db.players.reduce((max, p) => Math.max(max, Number(p.id.replace(/\D/g, '')) || 0), 0) + 1;
+  const player: Player = { id: `player-${next}`, robloxUserId: input.robloxUserId, username: input.username };
+  db.players.push(player);
+  return player;
+}
+
 // Ensures a player is eligible on `teamId` for `week` (signing them if free, or extending back if needed).
 export function ensurePlayerOnGameRoster(
   db: LeagueData,

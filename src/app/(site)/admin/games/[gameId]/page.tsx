@@ -28,6 +28,9 @@ export default async function AdminGamePage(props: PageProps<'/admin/games/[game
         ids.add(r.playerId);
       }
     }
+    for (const line of existingStats) {
+      if (line.teamId === teamId) ids.add(line.playerId);
+    }
     return [...ids]
       .map((id) => playerById.get(id))
       .filter((p): p is NonNullable<typeof p> => Boolean(p))
@@ -37,9 +40,9 @@ export default async function AdminGamePage(props: PageProps<'/admin/games/[game
 
   const homeRoster = rosterForTeam(home.id);
   const awayRoster = rosterForTeam(away.id);
-  const rosteredIds = new Set(roster.filter((r) => r.toWeek === null).map((r) => r.playerId));
+  const listedIds = new Set([...homeRoster, ...awayRoster].map((p) => p.playerId));
   const freeAgents = players
-    .filter((p) => !rosteredIds.has(p.id))
+    .filter((p) => !listedIds.has(p.id))
     .map((p) => p.username)
     .sort((a, b) => a.localeCompare(b));
   const entryMode = query.mode === 'export' ? 'export' : 'manual';

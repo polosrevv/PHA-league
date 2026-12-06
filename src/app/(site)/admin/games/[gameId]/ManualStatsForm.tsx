@@ -211,7 +211,7 @@ export default function ManualStatsForm({
 
       {roster.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          No players on the {team.shortName} roster for this week yet. Add a player by Roblox username below.
+          No players listed for the {team.shortName} yet. Type any Roblox username below to add them (signing not required).
         </p>
       ) : (
         <div className="table-wrap sticky-first">
@@ -282,7 +282,7 @@ export default function ManualStatsForm({
               handleAddPlayer(side);
             }
           }}
-          placeholder={`Add player to ${team.shortName} (Roblox username)`}
+          placeholder={`Add player to ${team.shortName} (Roblox username — signing not required)`}
           aria-label={`Add player to ${team.shortName}`}
           className={tableStyles.addInput}
         />

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { generateLeagueData } from '@/data/fake/generate';
 import {
-  addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, recordForfeit,
-  releasePlayer, removeAward, removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, tradePlayer,
-  updateGameResult,
+  addNews, addScheduledGame, advanceWeek, applyGameResult, deleteNews, ensurePlayerOnGameRoster, ensurePlayerProfile,
+  recordForfeit, releasePlayer, removeAward, removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer,
+  tradePlayer, updateGameResult,
 } from '@/data/mutations';
 import { emptyLine } from '@/lib/stats';
 
@@ -206,5 +206,20 @@ describe('schedule editing', () => {
     expect(() =>
       ensurePlayerOnGameRoster(db, { username: 'StatSheetAdd', robloxUserId: 8888, teamId: teamB.id, week: 2 }),
     ).toThrow(/already on/);
+  });
+
+  it('creates or updates a player profile without signing them to any team roster', () => {
+    const db = fresh();
+    const rosterBefore = db.roster.length;
+    const txBefore = db.transactions.length;
+
+    const created = ensurePlayerProfile(db, { username: 'WalkOnSub', robloxUserId: 7777 });
+    expect(created).toMatchObject({ username: 'WalkOnSub', robloxUserId: 7777 });
+    expect(db.roster).toHaveLength(rosterBefore);
+    expect(db.transactions).toHaveLength(txBefore);
+
+    const updated = ensurePlayerProfile(db, { username: 'WalkOnSubRenamed', robloxUserId: 7777 });
+    expect(updated.id).toBe(created.id);
+    expect(updated.username).toBe('WalkOnSubRenamed');
   });
 });

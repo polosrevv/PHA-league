@@ -109,13 +109,31 @@ describe('prepareManualGameResult', () => {
     expect(res.suggestedPotg).toBe('p1');
   });
 
-  it('rejects made > attempted, negative non-plus-minus stats, wrong team, duplicates, and ties', () => {
+  it('allows unsigned players on the manual statsheet without any roster entry', () => {
+    const res = prepareManualGameResult({
+      game,
+      teams,
+      players: [...players, { id: 'p5', robloxUserId: 5, username: 'UnsignedGuest' }],
+      roster: [], // nobody signed to either team
+      entries: [
+        { playerId: 'p5', teamId: 'lal', stats: line(8) },
+        { playerId: 'p3', teamId: 'bos', stats: line(2) },
+      ],
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.homeScore).toBe(16);
+    expect(res.awayScore).toBe(4);
+    expect(res.suggestedPotg).toBe('p5');
+  });
+
+  it('rejects made > attempted, negative non-plus-minus stats, wrong game team, duplicates, and ties', () => {
     const bad = prepareManualGameResult({
       ...base,
       entries: [
         { playerId: 'p1', teamId: 'lal', stats: { ...emptyLine(), TwosMade: 5, TwosAttempted: 3, Assists: -1 } },
         { playerId: 'p1', teamId: 'lal', stats: emptyLine() },
-        { playerId: 'p3', teamId: 'lal', stats: emptyLine() },
+        { playerId: 'p3', teamId: 'mia', stats: emptyLine() },
       ],
     });
     expect(bad.ok).toBe(false);
@@ -124,7 +142,7 @@ describe('prepareManualGameResult', () => {
     expect(msg).toMatch(/greater than TwosAttempted/);
     expect(msg).toMatch(/bad Assists/);
     expect(msg).toMatch(/once/);
-    expect(msg).toMatch(/AwayStar isn't on the Lakers roster in week 3/);
+    expect(msg).toMatch(/not in this game/);
     expect(msg).toMatch(/Celtics need at least one/);
 
     const tied = prepareManualGameResult({

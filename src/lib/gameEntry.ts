@@ -20,7 +20,7 @@ type ManualInput = {
   entries: ManualPlayerEntry[];
   teams: Team[];
   players: Player[];
-  roster: RosterEntry[];
+  roster?: RosterEntry[];
   allowOverwrite?: boolean;
 };
 
@@ -86,7 +86,7 @@ export function prepareGameResult({ game, parsed, swapSides, teams, players, ros
 }
 
 export function prepareManualGameResult({
-  game, entries, teams, players, roster, allowOverwrite = false,
+  game, entries, teams, players, allowOverwrite = false,
 }: ManualInput): PreparedResult {
   const errors: string[] = [];
   if (!allowOverwrite && game.status !== 'scheduled') {
@@ -117,10 +117,6 @@ export function prepareManualGameResult({
     const player = playerById.get(entry.playerId);
     if (!player) {
       errors.push('Unknown player.');
-      continue;
-    }
-    if (!isOnTeamInWeek(roster, game, player.id, entry.teamId)) {
-      errors.push(`${player.username} isn't on the ${teamName(entry.teamId)} roster in week ${game.week}.`);
       continue;
     }
 
