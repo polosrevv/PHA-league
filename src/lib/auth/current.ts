@@ -2,7 +2,8 @@
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { adminSessionFresh, isAdmin, parseAdminIds } from './admin';
+import { readDB } from '@/data/store';
+import { adminSessionFresh, envAdminIds, isAdmin } from './admin';
 import { getOAuthConfig } from './discordOAuth';
 import { publicOrigin } from './origin';
 import { readSession, type SessionUser } from './session';
@@ -38,17 +39,43 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return readSession(store.get(SESSION_COOKIE)?.value, secret);
 }
 
+export type AdminAccess =
+  | { status: 'signed-out'; inList: false }
+  | { status: 'not-admin'; inList: false }
+  | { status: 'stale-session'; inList: true }
+  | { status: 'admin'; inList: true };
+
+// Checks both server env vars (ADMIN_DISCORD_IDS / ADMIN_DISCORD_ID) and DB co-admins,
+// plus the 7-day Discord sign-in requirement, so UI and routes can give specific feedback.
+export async function getAdminAccess(user: SessionUser | null): Promise<AdminAccess> {
+  if (!user) return { status: 'signed-out', inList: false };
+  const ids = envAdminIds();
+  if (!ids.has(user.discordUserId)) {
+    try {
+      for (const a of (await readDB()).admins ?? []) ids.add(a.discordUserId);
+    } catch {
+      // Fall back to env-configured admins if the data store cannot be read.
+    }
+  }
+  if (!isAdmin(user, ids)) return { status: 'not-admin', inList: false };
+  if (!adminSessionFresh(user)) return { status: 'stale-session', inList: true };
+  return { status: 'admin', inList: true };
+}
+
 // The signed-in admin, or null if this visitor isn't one.
 export async function getAdmin(): Promise<SessionUser | null> {
   const user = await getCurrentUser();
-  return user && isAdmin(user, parseAdminIds(process.env.ADMIN_DISCORD_IDS)) && adminSessionFresh(user) ? user : null;
+  return (await getAdminAccess(user)).status === 'admin' ? user : null;
 }
 
 // For admin pages and actions: sends anyone who isn't an admin to the account page.
 export async function requireAdmin(): Promise<SessionUser> {
-  const admin = await getAdmin();
-  if (!admin) redirect('/account?error=not-admin');
-  return admin;
+  const user = await getCurrentUser();
+  const access = await getAdminAccess(user);
+  if (access.status === 'signed-out') redirect('/account?error=not-signed-in');
+  if (access.status === 'stale-session') redirect('/account?error=stale-admin');
+  if (access.status !== 'admin') redirect('/account?error=not-admin');
+  return user!;
 }
 
 export const cookieOptions = {

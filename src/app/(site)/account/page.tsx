@@ -8,7 +8,7 @@ import {
   getOwnedTeamIds, getPlayerByRobloxId, getPlayerPendingSignOffers, getRoster, getSeason, getTeams,
 } from '@/data/repo';
 import { devLoginAllowed } from '@/lib/auth/admin';
-import { discordLoginReady, getAdmin, getCurrentUser } from '@/lib/auth/current';
+import { discordLoginReady, getAdminAccess, getCurrentUser } from '@/lib/auth/current';
 import { publicOrigin } from '@/lib/auth/origin';
 import { bloxlinkReady } from '@/lib/bloxlink';
 import { getAvatars } from '@/lib/roblox';
@@ -22,7 +22,11 @@ const ERRORS: Record<string, string> = {
   cancelled: 'Sign-in was cancelled on Discord. Nothing was changed.',
   expired: 'That sign-in attempt expired or was started somewhere else. Please try again.',
   discord: "Discord didn't confirm the account. Please try again in a minute.",
-  'not-admin': 'The admin dashboard is only for league admins. Admins need to have signed in with Discord within the last 7 days; sign out and sign in again to refresh.',
+  'not-signed-in': 'Please sign in with Discord first to open the admin dashboard.',
+  'stale-admin':
+    'Your Discord account is on the admin list, but admins must re-verify with Discord every 7 days. Click "Refresh Discord sign-in" below.',
+  'not-admin':
+    'The admin dashboard is only for league admins. Admins need to have signed in with Discord within the last 7 days; sign out and sign in again to refresh.',
 };
 
 const BLOXLINK_MESSAGES: Record<string, { kind: 'success' | 'error'; text: string }> = {
@@ -49,7 +53,12 @@ export default async function AccountPage(props: PageProps<'/account'>) {
     host: hdrs.get('host'),
   });
   const user = await getCurrentUser();
-  const admin = await getAdmin();
+  const adminAccess = await getAdminAccess(user);
+  const admin = adminAccess.status === 'admin' ? user : null;
+  const errorMessage =
+    query.error === 'not-admin' && user
+      ? `Account @${user.username} (Discord ID ${user.discordUserId}) is not listed in ADMIN_DISCORD_IDS or added under Admin → Owners & admins.`
+      : error;
   const ready = discordLoginReady(origin);
   const bloxlinkEnabled = bloxlinkReady();
   const showDevLogin = devLoginAllowed(process.env.NODE_ENV, process.env.DEV_LOGIN_DISCORD_ID, hdrs.get('host'));
@@ -84,12 +93,14 @@ export default async function AccountPage(props: PageProps<'/account'>) {
       <div className={styles.wrap}>
         {query.signed_in && <p className={styles.success}>Signed in with Discord.</p>}
         {bloxlinkNotice && <p className={styles[bloxlinkNotice.kind]}>{bloxlinkNotice.text}</p>}
-        {error && <p className={styles.error}>{error}</p>}
+        {errorMessage && <p className={styles.error}>{errorMessage}</p>}
         <div className={`card ${styles.panel} reveal`}>
           <PlayerAvatar url={user.avatarUrl} username={user.username} size={120} />
           <span className="eyebrow">Signed in with Discord</span>
           <h1 className={styles.name}>{user.displayName}</h1>
-          <p className="muted" style={{ marginTop: 0 }}>@{user.username}</p>
+          <p className="muted" style={{ marginTop: 0 }}>
+            @{user.username} · Discord ID: <code>{user.discordUserId}</code>
+          </p>
 
           {robloxUserId && robloxName ? (
             <div className={styles.robloxCard}>
@@ -137,6 +148,20 @@ export default async function AccountPage(props: PageProps<'/account'>) {
 
           <PendingSignOffers offers={pendingOffers} teamById={teamById} />
 
+          {adminAccess.status === 'stale-session' && (
+            <div className={styles.note} style={{ width: '100%', marginTop: 14 }}>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>Admin access ready — refresh your Discord login.</strong> Your Discord ID (
+                <code>{user.discordUserId}</code>) is an admin, but your current sign-in is over 7 days old.
+              </p>
+              {ready && (
+                <a href="/auth/discord" className={styles.primary}>
+                  Refresh Discord sign-in
+                </a>
+              )}
+            </div>
+          )}
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 18 }}>
             {ownedTeamIds.length > 0 && (
               <Link href="/franchise" className={styles.primary}>
@@ -155,10 +180,11 @@ export default async function AccountPage(props: PageProps<'/account'>) {
             )}
           </div>
 
-          {!admin && ownedTeamIds.length === 0 && (
+          {!admin && adminAccess.status !== 'stale-session' && ownedTeamIds.length === 0 && (
             <p className={styles.note} style={{ marginTop: 14 }}>
-              You&apos;re signed in as <strong>@{user.username}</strong>
-              {robloxUserId && robloxName ? ` (Roblox: ${robloxName})` : ''}. League admins can open <code>/admin</code>{' '}
+              You&apos;re signed in as <strong>@{user.username}</strong> (Discord ID:{' '}
+              <code>{user.discordUserId}</code>)
+              {robloxUserId && robloxName ? ` · Roblox: ${robloxName}` : ''}. League admins can open <code>/admin</code>{' '}
               and franchise owners can manage their teams at <code>/franchise</code>.
             </p>
           )}

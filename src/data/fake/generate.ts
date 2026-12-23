@@ -2,7 +2,7 @@
 // It's deterministic: the same options always produce exactly the same data.
 import { points, teamScore } from '@/lib/stats';
 import type {
-  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
+  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, LeagueAdmin, NewsItem, Player, PlayerCard,
   PlayerGameStats, PlayoffSeries, RosterEntry, Season, SignOffer, StatLine, Team, TeamOfTheWeek, TradeProposal,
   Transaction,
 } from '@/lib/types';
@@ -24,6 +24,7 @@ export type LeagueData = {
   series: PlayoffSeries[];
   drafts: Draft[];
   owners: FranchiseOwner[];
+  admins: LeagueAdmin[];
   cards: PlayerCard[];
   tradeProposals: TradeProposal[];
   gameProposals: GameProposal[];
@@ -98,7 +99,7 @@ export function generateLeagueData(opts: Options): LeagueData {
   ];
   return {
     teams, players, seasons: [season], roster, games, stats, transactions, totw, news,
-    awards: [], series: [], drafts: [], owners: [], cards: [], tradeProposals: [], gameProposals: [], franchiseSettings: [], signOffers: [],
+    awards: [], series: [], drafts: [], owners: [], admins: [], cards: [], tradeProposals: [], gameProposals: [], franchiseSettings: [], signOffers: [],
   };
 }
 

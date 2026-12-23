@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptGameProposal, acceptSignOffer, acceptTradeProposal, cancelGameProposal, cancelSignOffer,
+  acceptGameProposal, acceptSignOffer, acceptTradeProposal, addLeagueAdmin, cancelGameProposal, cancelSignOffer,
   cancelTradeProposal, declineGameProposal, declineSignOffer, declineTradeProposal,
   ownerReleasePlayer, ownerSignFreeAgent, proposeGame, proposeSignOffer, proposeTrade,
-  removeFranchiseOwner, setFranchiseOwner, updateFranchiseSettings, upsertPlayerCard,
+  removeFranchiseOwner, removeLeagueAdmin, setFranchiseOwner, updateFranchiseSettings, upsertPlayerCard,
 } from '@/data/franchiseMutations';
 import {
   addToDraftPool, createDraft, makeDraftPick, signPlayer, startDraft,
@@ -26,6 +26,27 @@ describe('franchise owners & permissions', () => {
     removeFranchiseOwner(db, { teamId: 'lal', discordUserId: '111111111111111111' });
     expect(db.owners).toHaveLength(1);
     expect(db.owners[0].teamId).toBe('bos');
+  });
+
+  it('adds and removes in-app league admins while protecting env admins', () => {
+    const db = baseLeague();
+    const added = addLeagueAdmin(db, { discordUserId: ' <@!333333333333333333> ', label: '@co-admin' });
+    expect(added).toEqual({ discordUserId: '333333333333333333', label: '@co-admin' });
+    expect(db.admins).toHaveLength(1);
+
+    // Updating label updates in place without duplicating
+    addLeagueAdmin(db, { discordUserId: '333333333333333333', label: '@commish2' });
+    expect(db.admins).toHaveLength(1);
+    expect(db.admins[0].label).toBe('@commish2');
+
+    // Server env admins cannot be removed from UI
+    const envIds = new Set(['999999999999999999']);
+    expect(() => removeLeagueAdmin(db, { discordUserId: '999999999999999999', envAdminIds: envIds })).toThrow(
+      /environment variables/,
+    );
+
+    removeLeagueAdmin(db, { discordUserId: '333333333333333333', envAdminIds: envIds });
+    expect(db.admins).toHaveLength(0);
   });
 });
 

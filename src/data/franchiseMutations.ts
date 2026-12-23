@@ -1,7 +1,8 @@
 // Pure mutations for customizable player cards, franchise owner roster moves,
 // two-owner trade proposals, self-scheduled game proposals, and team settings.
+import { normalizeDiscordId } from '@/lib/auth/admin';
 import {
-  CARD_THEMES, PLAYER_POSITIONS, type CardTheme, type GameProposal, type Player, type PlayerCard,
+  CARD_THEMES, PLAYER_POSITIONS, type CardTheme, type GameProposal, type LeagueAdmin, type Player, type PlayerCard,
   type PlayerPosition, type SignOffer, type TradeProposal,
 } from '@/lib/types';
 import type { LeagueData } from './fake/generate';
@@ -27,15 +28,48 @@ function teamRosterCount(db: LeagueData, seasonId: string, teamId: string): numb
   return db.roster.filter((r) => r.seasonId === seasonId && r.teamId === teamId && r.toWeek === null).length;
 }
 
-// ---------- Admin assignment of franchise owners ----------
+// ---------- Admin assignment of league admins & franchise owners ----------
+
+function requireDiscordUserId(raw: string): string {
+  const id = normalizeDiscordId(raw);
+  if (!id) throw new Error('Enter a valid numeric Discord User ID.');
+  return id;
+}
+
+export function addLeagueAdmin(
+  db: LeagueData,
+  input: { discordUserId: string; label?: string },
+): LeagueAdmin {
+  const discordUserId = requireDiscordUserId(input.discordUserId);
+  const label = input.label?.trim().slice(0, 60);
+  db.admins ??= [];
+  const existing = db.admins.find((a) => a.discordUserId === discordUserId);
+  if (existing) {
+    if (label !== undefined) existing.label = label || undefined;
+    return existing;
+  }
+  const created: LeagueAdmin = { discordUserId, ...(label ? { label } : {}) };
+  db.admins.push(created);
+  return created;
+}
+
+export function removeLeagueAdmin(
+  db: LeagueData,
+  input: { discordUserId: string; envAdminIds?: Set<string> },
+) {
+  const discordUserId = requireDiscordUserId(input.discordUserId);
+  if (input.envAdminIds?.has(discordUserId)) {
+    throw new Error('This admin is set in server environment variables and must be removed there.');
+  }
+  db.admins = (db.admins ?? []).filter((a) => a.discordUserId !== discordUserId);
+}
 
 export function setFranchiseOwner(
   db: LeagueData,
   input: { teamId: string; discordUserId: string; label?: string },
 ) {
   requireTeam(db, input.teamId);
-  const discordUserId = input.discordUserId.trim();
-  if (!/^\d+$/.test(discordUserId)) throw new Error('Enter a valid numeric Discord User ID.');
+  const discordUserId = requireDiscordUserId(input.discordUserId);
   const label = input.label?.trim().slice(0, 60);
   const existing = db.owners.find((o) => o.teamId === input.teamId && o.discordUserId === discordUserId);
   if (existing) {

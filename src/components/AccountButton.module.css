@@ -9,6 +9,19 @@
   transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 .link:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+.adminLink {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.adminLink:hover { text-decoration: none; background: var(--gold); color: var(--brand); }
 .chip {
   display: inline-flex;
   align-items: center;

@@ -1,7 +1,7 @@
 // The only way pages read league data. It reads from the store (a local file for now);
 // later the store moves to Supabase, and these functions and the pages won't change.
 import type {
-  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, NewsItem, Player, PlayerCard,
+  Award, Draft, FranchiseOwner, FranchiseSettings, Game, GameProposal, LeagueAdmin, NewsItem, Player, PlayerCard,
   PlayerGameStats, PlayoffSeries, RosterEntry, Season, SignOffer, Team, TeamOfTheWeek, TradeProposal, Transaction,
 } from '@/lib/types';
 import { readDB } from './store';
@@ -90,6 +90,10 @@ export async function getDraft(seasonId: string): Promise<Draft | null> {
 
 export async function getOwners(): Promise<FranchiseOwner[]> {
   return (await readDB()).owners;
+}
+
+export async function getLeagueAdmins(): Promise<LeagueAdmin[]> {
+  return (await readDB()).admins ?? [];
 }
 
 export async function getOwnedTeamIds(discordUserId: string): Promise<string[]> {

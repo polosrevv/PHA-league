@@ -147,6 +147,11 @@ export type FranchiseOwner = {
   label?: string;
 };
 
+export type LeagueAdmin = {
+  discordUserId: string;
+  label?: string;
+};
+
 export type FranchiseSettings = {
   teamId: string;
   captainPlayerId: string | null;

@@ -27,6 +27,7 @@ export function createInitialLeague(): LeagueData {
     series: [],
     drafts: [],
     owners: [],
+    admins: [],
     cards: [],
     tradeProposals: [],
     gameProposals: [],

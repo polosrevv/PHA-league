@@ -10,11 +10,14 @@ import {
   removeScheduledGame, resetGame, setAward, setTeamOfTheWeek, signPlayer, startNextSeason, startPlayoffs, tradePlayer,
   updateDraftSettings, updateGameResult,
 } from '@/data/mutations';
-import { removeFranchiseOwner, setFranchiseOwner } from '@/data/franchiseMutations';
+import {
+  addLeagueAdmin, removeFranchiseOwner, removeLeagueAdmin, setFranchiseOwner,
+} from '@/data/franchiseMutations';
 import { parseDraftOrder } from '@/lib/draft';
 import { AWARDS, type AwardKey, type Player } from '@/lib/types';
 import type { LeagueData } from '@/data/fake/generate';
 import { readDB, updateDB } from '@/data/store';
+import { envAdminIds } from '@/lib/auth/admin';
 import { requireAdmin } from '@/lib/auth/current';
 import { parseExport, type ParsedExport } from '@/lib/exportParser';
 import { prepareGameResult, prepareManualGameResult, type ManualPlayerEntry } from '@/lib/gameEntry';
@@ -575,5 +578,29 @@ export async function removeFranchiseOwnerAction(form: FormData) {
   const discordUserId = text(form, 'discordUserId');
   if (!teamId || !discordUserId) return;
   await updateDB((db) => removeFranchiseOwner(db, { teamId, discordUserId }));
+  revalidatePath('/', 'layout');
+}
+
+export async function addLeagueAdminAction(_prev: MessageState, form: FormData): Promise<MessageState> {
+  await requireAdmin();
+  const discordUserId = text(form, 'discordUserId');
+  const label = text(form, 'label');
+  if (!discordUserId) return { error: 'Enter a Discord User ID.' };
+  try {
+    const saved = await updateDB((db) => addLeagueAdmin(db, { discordUserId, label }));
+    revalidatePath('/', 'layout');
+    return {
+      ok: `Added league admin ${saved.label ? `${saved.label} (${saved.discordUserId})` : saved.discordUserId}. If they signed in over 7 days ago, they must refresh Discord sign-in on /account.`,
+    };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+export async function removeLeagueAdminAction(form: FormData) {
+  await requireAdmin();
+  const discordUserId = text(form, 'discordUserId');
+  if (!discordUserId) return;
+  await updateDB((db) => removeLeagueAdmin(db, { discordUserId, envAdminIds: envAdminIds() }));
   revalidatePath('/', 'layout');
 }

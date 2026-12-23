@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { adminSessionFresh, devLoginAllowed, isAdmin, parseAdminIds } from '@/lib/auth/admin';
+import { adminSessionFresh, devLoginAllowed, envAdminIds, isAdmin, normalizeDiscordId, parseAdminIds } from '@/lib/auth/admin';
 
 describe('admin list', () => {
-  it('reads a comma-separated list of Discord snowflake ids, ignoring spaces and junk', () => {
+  it('reads comma, space, newline, quoted, and mention Discord snowflake ids cleanly', () => {
     expect([...parseAdminIds(' 123456789012345678, 1 ,abc,,42 ')]).toEqual(['123456789012345678', '1', '42']);
+    expect([...parseAdminIds('111 222\n333;444')]).toEqual(['111', '222', '333', '444']);
+    expect([...parseAdminIds('"555, <@666> <@!777>"')]).toEqual(['555', '666', '777']);
+    expect(normalizeDiscordId(' <@!987654321098765432> ')).toBe('987654321098765432');
+    expect(normalizeDiscordId('12abc')).toBeNull();
     expect(parseAdminIds(undefined).size).toBe(0);
+    expect([
+      ...envAdminIds({
+        NODE_ENV: 'production',
+        ADMIN_DISCORD_IDS: '111, 222',
+        ADMIN_DISCORD_ID: '333',
+      }),
+    ]).toEqual(['111', '222', '333']);
   });
 
   it('only listed accounts are admins (including 18-digit snowflakes); nobody is an admin when signed out', () => {

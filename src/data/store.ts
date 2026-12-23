@@ -25,6 +25,7 @@ function withDefaults(data: LeagueData): LeagueData {
   data.series ??= [];
   data.drafts ??= [];
   data.owners ??= [];
+  data.admins ??= [];
   data.cards ??= [];
   data.tradeProposals ??= [];
   data.gameProposals ??= [];

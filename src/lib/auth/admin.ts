@@ -1,13 +1,30 @@
-// Who may use the admin dashboard: the Discord user ids listed in ADMIN_DISCORD_IDS.
+// Who may use the admin dashboard: Discord user ids listed in ADMIN_DISCORD_IDS (env)
+// or added by an existing admin in Admin -> Owners & admins.
 // Kept as strings because 18-digit Discord snowflake ids exceed JavaScript's safe integer range.
 import type { SessionUser } from './session';
 
-export function parseAdminIds(value: string | undefined): Set<string> {
-  const ids = (value ?? '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => /^\d+$/.test(part));
+// Accepts raw digits, surrounding quotes, or Discord mentions like <@123456> / <@!123456>.
+export function normalizeDiscordId(value: string): string | null {
+  const unquoted = value.trim().replace(/^["']+|["']+$/g, '').trim();
+  const mention = /^<@!?(\d+)>$/.exec(unquoted);
+  const candidate = mention ? mention[1] : unquoted;
+  return /^\d+$/.test(candidate) ? candidate : null;
+}
+
+export function parseAdminIds(...values: (string | undefined)[]): Set<string> {
+  const ids: string[] = [];
+  for (const value of values) {
+    if (!value) continue;
+    for (const part of value.split(/[\s,;]+/)) {
+      const normalized = normalizeDiscordId(part);
+      if (normalized) ids.push(normalized);
+    }
+  }
   return new Set(ids);
+}
+
+export function envAdminIds(env: NodeJS.ProcessEnv = process.env): Set<string> {
+  return parseAdminIds(env.ADMIN_DISCORD_IDS, env.ADMIN_DISCORD_ID, env.ADMIN_IDS);
 }
 
 // Admin access needs a sign-in from the last 7 days, so a stolen admin cookie stops working
